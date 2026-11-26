@@ -42,6 +42,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp "$BIN" "$APP/Contents/MacOS/PWEAIBar"
 
+# Drop the debug map, keep the symbol table. A release build is compiled with -g, and the linker
+# leaves stabs naming each source folder on the build Mac, /Users/… included. `strings` cannot
+# see them (they sit in __LINKEDIT), so ship-check passed 1.6.8 carrying 46 (2026-11-27), and the
+# objects they point at are deleted with the scratch folder anyway. Function names stay, so crash
+# reports still read; a debug build keeps the map for lldb. Before signing: strip breaks a signature.
+[[ "$CONFIG" == release ]] && strip -S "$APP/Contents/MacOS/PWEAIBar"
+
 # SPM emits resources as a bundle beside the binary; carry it along or the fonts, the price
 # list and the hook script all go missing at runtime.
 for b in "$BIN_DIR"/*.bundle; do
