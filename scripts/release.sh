@@ -199,7 +199,7 @@ SHIP=$(../ship-check.sh "$MOUNT/PWE AI Bar.app" --source Sources \
          --allow '\.local/bin/(claude|codex)' --allow '\.local/share/devin/credentials\.toml') \
   || { echo "$SHIP"; echo "✗ stopping before publishing"; exit 1; }
 echo "$SHIP"
-SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings):)' <<<"$SHIP")
+SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings|bytes):)' <<<"$SHIP")
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
 
