@@ -54,21 +54,20 @@ struct SettingsView: View {
     @State private var states: [Provider: Detected] = [:]
     @State private var token: String = ""
     @StateObject private var tokenEditor: TokenEditor
-    @ObservedObject var updates: UpdateCheck
-    @State private var checking = false
+    @ObservedObject var updates: Updater
 
     init(installHooks: @escaping () -> Bool,
          removeHooks: @escaping () -> Bool = { HookProvider.uninstall() },
          saveToken: @escaping (String) async -> ClaudeProvider.TokenUpdate,
          prefs: Prefs? = nil,
          tokenEditor: TokenEditor? = nil, hookInstalled: Bool? = nil,
-         updates: UpdateCheck? = nil,
+         updates: Updater? = nil,
          usableHeight: @escaping () -> CGFloat? = { NSScreen.main?.visibleFrame.height },
          onHeight: @escaping (CGFloat) -> Void = { _ in }) {
         self.installHooks = installHooks; self.removeHooks = removeHooks; self.saveToken = saveToken
         self.usableHeight = usableHeight; self.onHeight = onHeight
         self.prefs = prefs ?? .shared
-        self.updates = updates ?? UpdateCheck()
+        self.updates = updates ?? .shared
         // The flag, not the keychain. Reading the item itself here is a synchronous trip to
         // securityd inside a view initialiser — measured on this machine at up to 84 s, which
         // is a settings window that appears to hang on open.
@@ -259,15 +258,13 @@ struct SettingsView: View {
             Text(verbatim: Self.version).font(Theme.figures(11)).foregroundStyle(Theme.text)
             // The one place the version is already read to answer "is the fix in this copy". If
             // there is a newer one, that is the same question and this is where it gets answered.
-            if let release = updates.available {
-                Button {
-                    NSWorkspace.shared.open(UpdateCheck.downloadPage)
-                } label: {
-                    Text(verbatim: "→ " + release.version)
+            if let version = updates.pending {
+                Button { updates.checkNow() } label: {
+                    Text(verbatim: "→ " + version)
                         .font(Theme.figures(11)).foregroundStyle(Theme.accent)
                 }
                 .buttonStyle(PressStyle())
-                .help(L("settings.updates.download", "Download"))
+                .help(L("settings.updates.install", "Update…"))
             }
             Spacer()
             // Free and open, so the two links worth having are the source and the one page that
@@ -292,55 +289,54 @@ struct SettingsView: View {
 
     /// The updates control.
     ///
-    /// Off until it is turned on, and the note says exactly what leaves the machine rather than
-    /// linking to a policy — three fields is short enough to print, and a promise you can read in
-    /// place is worth more than one you have to go and look up.
+    /// Off until it is turned on. The label says what on means, download and install, and the
+    /// note says what leaves the machine rather than linking to a policy: it is short enough to
+    /// print, and a promise you can read in place is worth more than one you have to look up.
     @ViewBuilder private var updatesRow: some View {
+        let on = prefs.updateChecks == true
         VStack(alignment: .leading, spacing: Theme.s2) {
             HStack(spacing: 7) {
-                Text(L("settings.updates.tell", "Tell me when there is a new version"))
+                Text(L("settings.updates.auto", "Install new versions automatically"))
                     .font(Theme.sans(12)).foregroundStyle(Theme.text)
                 Spacer(minLength: Theme.s1)
-                Toggle("", isOn: Binding(get: { prefs.updateChecks == true },
+                Toggle("", isOn: Binding(get: { on },
                                          set: { on in
                                              prefs.updateChecks = on
-                                             // Answer the question it was just asked. Turning
-                                             // this on and seeing nothing happen reads as a
-                                             // switch that did not work.
-                                             if on { Task { await updates.check() } }
+                                             updates.setAutomatic(on)
                                          }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
-            if let release = updates.available {
+            if let version = updates.pending {
                 HStack(spacing: 7) {
-                    Text(String(format: L("settings.updates.available", "Version %@"),
-                                release.version))
+                    Text(String(format: L("settings.updates.available", "Version %@"), version))
                         .font(Theme.figures(11.5)).foregroundStyle(Theme.accent)
                     Spacer(minLength: Theme.s1)
-                    // A button, not a command. Someone who has to be told to open Terminal and
-                    // type `brew upgrade` is someone who stays on the old version.
-                    Button(L("settings.updates.download", "Download")) {
-                        NSWorkspace.shared.open(UpdateCheck.downloadPage)
-                    }.font(Theme.sans(11))
-                    Button(L("settings.updates.later", "Later")) { updates.dismiss() }
-                        .buttonStyle(.link).font(Theme.sans(11))
+                    // Sparkle's window: what changed, then install and relaunch.
+                    Button(L("settings.updates.install", "Update…")) { updates.checkNow() }
+                        .font(Theme.sans(11))
                 }
-                if let notes = release.notes { note(notes) }
-            } else if prefs.updateChecks == true {
-                HStack(spacing: 7) {
-                    Button(L("settings.updates.now", "Check now")) {
-                        checking = true
-                        // Asked for, so a version once put off with "Later" shows again.
-                        Task { await updates.check(manual: true); checking = false }
-                    }.font(Theme.sans(11)).disabled(checking)
-                    if checking { ProgressView().controlSize(.small) }
+            } else if updates.isRunning {
+                // Shown with the switch off too: asking by hand is its own consent for one check.
+                Button(L("settings.updates.now", "Check now")) { updates.checkNow() }
+                    .font(Theme.sans(11))
+            }
+            if on, !updates.installsByItself {
+                // A switch that came over from 1.6.x: it was turned on when it only promised to
+                // tell. Saying "installs by itself" here would be untrue for exactly these people.
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    note(L("settings.updates.shownOnly",
+                           "You turned this on when it only told you about new versions, so they "
+                           + "are still shown to you first, not installed."))
+                    Spacer(minLength: Theme.s1)
+                    Button(L("settings.updates.installThem", "Install them")) { updates.setAutomatic(true) }
+                        .buttonStyle(.link).font(Theme.sans(11))
                 }
             }
             note(L("settings.updates.note",
-                   "Asks pwestudio.site once a day whether a newer version exists. It sends three "
-                   + "things and nothing else: that this is PWE AI Bar, which version it is, and "
-                   + "which macOS it runs on. No account, no tokens, no usage figures, and nothing "
-                   + "that identifies the machine."))
+                   "Off, PWE AI Bar never checks by itself. On, it asks pwestudio.site once a day "
+                   + "for the list of versions, downloads a newer one by itself and installs it "
+                   + "when you quit. The request carries the app's name and version and, like any "
+                   + "web request, your language setting. No account, no tokens, no usage figures."))
         }
     }
 

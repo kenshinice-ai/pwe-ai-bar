@@ -1,6 +1,7 @@
 # PWE AI Bar — 接手说明
 
-最后更新 2026-10-18。**1.6.8 已发布**（2026-10-18）：Claude 一节显示 Max 计划自带的美元额度，见「Max 计划自带的美元额度」。
+最后更新 2026-11-28。**Sparkle 自动更新已写好，已提交到分支 `claude/magical-swanson-dae740`，未合并，未发版**（2026-11-28）：见「Sparkle 自动更新」。线上仍是 1.6.8。
+**1.6.8 已发布**（2026-10-18）：Claude 一节显示 Max 计划自带的美元额度，见「Max 计划自带的美元额度」。
 校验和 `a3231957…53d1`，站点、cask、更新端点都是 1.6.8，本机经 `brew upgrade` 装好，面板显示「Max 赠送额度 已用 US$56.65 / US$250 · 11月5日重置」。
 **1.6.7 已发布**（2026-10-18）：Claude 一节显示预付余额，见「Claude 的预付余额」。
 校验和 `3f23e2eb…0b0b`，站点、cask、更新端点都是 1.6.7，本机经 `brew upgrade` 装好；装好的 app 跑 `--credentials` 读到 AU$0.00。
@@ -39,7 +40,73 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，无第三方依赖。
 
 ## 等 Lee
 
-没有。
+- **[决定] Sparkle 版本的版本号，以及何时发版** — 推荐 1.7.0（代码注释和测试都按 1.7.0 写）· 不定就不能发版，装着 1.6.8 的人继续只收到提醒 · 自 2026-11-28
+- **[动手] 点一次「Install Update」** — 运行 `scripts/update-test.sh run migrated`，在弹出的 Software Update 窗口点 Install Update，看 app 重启后是 1.7.0；然后 `scripts/update-test.sh stop` · 不做的话「点按钮安装并重启」这条路没有人看过（「退出时安装」已实测）· 自 2026-11-28
+- **[决定] 隐私说明要不要写出「系统语言」** — 推荐写（app 内已这样写）：实测请求带 `Accept-Language` · 不定的话 AI Bar 和 Lumen Bar、产品页的说法不一致 · 自 2026-11-28
+- **[决定] 把分支 `claude/magical-swanson-dae740` 合并进 `main`** — 推荐发版前合并 · 不合并的话 `release.sh` 在 `main` 上发出的仍是没有 Sparkle 的版本 · 自 2026-11-28
+
+## 阶段
+
+- **[阶段] 维护** — 下一步：Lee 定版本号后发 Sparkle 版本 · 负责：PWE AI Bar 会话 · 卡在：等 Lee 定版本号和发版 · 自 2026-11-28
+
+---
+
+## Sparkle 自动更新（2026-11-28，在分支 `claude/magical-swanson-dae740`，未合并，未发版）
+
+Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle 自动更新。共用做法在 `../AUTO-UPDATE.md`（即 `07 TOOLS/AUTO-UPDATE.md`），本 app 遇到的问题记在它的 §2.1。
+
+行为（Lee 批准的）：
+
+- 默认关。开关关着时，app 不自己发任何更新请求（2026-11-28 实测：45 秒内零请求）。
+- 面板里的一行询问和设置里的开关是同一个答案，存在 `updateChecks`（没问过 / 是 / 否）。`Updater.start` 在启动时照它设置 Sparkle。
+- 开关打开后：每天取一次更新清单，自己下载新版，退出时安装。
+- 1.6.x 时就开着开关的人：检查打开，`automaticallyDownloadsUpdates = false`。新版先给他们看；设置里多一行说明和「改为自动安装」。
+- 「现在检查」和状态栏右键菜单的「检查更新…」不看开关：手动点一次算一次同意。
+- 定时检查找到新版、app 不在前台时不抢焦点：版本显示在面板的一行、设置页脚和右键菜单里，点了才打开 Sparkle 的窗口。
+
+代码：
+
+- `Core/Updater.swift`：`Updater`（Sparkle 的 `SPUUpdater`）和 `UpdateFeed`（更新清单地址、测试用的 `PWE_UPDATE_FEED`、旧开关怎么迁移）。旧的 `UpdateCheck.swift` 和它的测试已删。
+- 只有编译条件 `PWEBAR_SPARKLE` 在时才 `import Sparkle`。`swift test` 和 CI 编出的是一个不检查的空壳，所以 `Package.swift` 和 CI 没改。
+- `scripts/build-app.sh`：取 Sparkle（`07 TOOLS/sparkle-deps.sh`，或 `PWE_SPARKLE_DIR`），嵌进 `Contents/Frameworks`，写 Info.plist 的八个键，核对主程序经 `@rpath` 链接了 Sparkle。没有 Sparkle 时（单独克隆）照样能构建，但 `package.sh` 拒绝打包。
+- `scripts/sign-app.sh`：由内向外签名（Autoupdate → Updater.app → framework → app），本机构建和发版共用。不再用 `codesign --deep`。
+- `--selfcheck` 多五项：链接了 Sparkle、清单地址和源码一致、有公钥、只认签名的清单、检查默认关。
+- `scripts/package.sh`：公证并钉好票据之后，用 `sign_update --account pwe-tools` 给 DMG 签名，把值写进 `dist/SPARKLE.txt`。
+- `scripts/release.sh`：预检多一项「更新签名密钥可用」；成品检查改用 `scripts/ship-check.profile`（四个 Mach-O）；发布前核对 Sparkle 签名对得上 DMG；结尾打印要交给工具站会话的值。不再调用 `check-shared-sources.py`（本 app 已没有共用源码）。
+- `Casks/pwe-ai-bar.rb`：加了 `auto_updates true`。没有推到 tap：`release.sh` 发版时才推。
+
+发版步骤和以前一样：`scripts/release.sh <版本>`。多出来的两步：
+
+1. 把结尾打印的 `edSignature`、`length`、`build`，加上 `notes_en`、`notes_cn` 两句发布说明，发给「PWE Tools AI 设计」会话。成功判据：对方回复已写进 `_release.js`。
+2. 请 Lee 在工具站会话里说「部署」。成功判据：`curl -s https://pwestudio.site/updates/aibar.xml` 里有新版本号。
+
+> ⚠️ GitHub release 发出后，不要替换上面的 DMG。
+> 替换后，工具站的部署会停，已装的 app 也会拒绝这次更新。
+> 原因：更新清单里的签名和字节数是对那个文件算的。
+
+> ⚠️ 工具站的更新清单部署之前，不要对外说新版已发布。
+> 在那之前，已装的 app 不会知道有新版。
+> 原因：1.7.0 起 app 只读更新清单，不再读 `/app/check`。
+
+本机测试（2026-11-28，`scripts/update-test.sh`，两个构建都用 bundle ID `com.paradiseproduction.pweaibar.updatetest`）：
+
+| 情形 | 结果 |
+|---|---|
+| 开关关 | 45 秒内零请求；Sparkle 没写 `SUEnableAutomaticChecks` |
+| 开关开 | 启动后立刻取清单、下载镜像；退出后装成 1.7.0；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过 |
+| 旧开关迁移 | `SUEnableAutomaticChecks=1`、`SUAutomaticallyUpdate=0`；取了清单，没有下载；Sparkle 显示了 Software Update 窗口 |
+| 清单被改过 | `SUSparkleErrorDomain 1000`，没有下载，版本仍是 1.6.8 |
+
+测试镜像的成品检查：`✓ ship-check passed`（4 个 Mach-O，3 条允许的字符串）。244 个测试全过。
+
+未验证：
+
+- 在 Sparkle 窗口里点「Install Update」后安装并重启。原因：Claude 会话点不到这个窗口。见「等 Lee」。
+- 正式 bundle ID 的构建没有启动过。原因：它会把 Sparkle 的设置写进本机正式 app 的偏好设置。它和测试构建只差 Info.plist 里的 bundle ID。
+- 设置页「更新」一行和面板的询问一行只看过渲染图（中英文各一张，不带 Sparkle 的测试构建）。「现在检查」按钮、找到新版时的那一行、迁移用户的那句说明没有看过渲染。
+- 隔很久不退出时 Sparkle 的提醒（默认一周）没有等过。
+
+测试留下的东西：`~/Library/Caches/pwe-aibar-update-test/`（两个构建、测试镜像、清单，2026-11-28 实测 153 MB）。删掉：`scripts/update-test.sh clean`。
 
 ---
 
@@ -451,7 +518,7 @@ SwiftPM 给**可执行**目标生成的 `Bundle.module` 按两条路径找资源
 ## 怎么跑
 
 ```bash
-swift test --scratch-path "$TMPDIR/pweaibar-spm"   # 212 个
+swift test --scratch-path "$TMPDIR/pweaibar-spm"   # 244 个（2026-11-28）
 ./scripts/build-app.sh          # 组装、签名，并跑 --selfcheck 闸门
 ```
 
@@ -666,7 +733,7 @@ Team ID `2SQV3H5MH9`，产物在 `dist/`。签名和打包都在 `$TMPDIR` 里�
 
 ```
 Sources/PWEAIBar/
-  Core/        Forecast(预报引擎) History(采样环) Store(节奏) RuleEngine(提醒)
+  Core/        Forecast(预报引擎) History(采样环) Store(节奏) RuleEngine(提醒) Updater(Sparkle,2026-11-28)
                Model Prefs Pricing Readout Probe(自检) Channel Notifier TokenEditor
                Resources(唯一的资源访问器,机制七)
   Providers/   Claude{Provider,CredentialStore,UsageClient,UsageMapper} Credentials

@@ -659,6 +659,18 @@ extension Probe {
         for lang in ["en", "zh-hans"] {   // SwiftPM lowercases the directory; Loc matches the same way
             check("\(lang).lproj", names.contains { $0.lowercased() == lang + ".lproj" })
         }
+        // The updater (07 TOOLS/AUTO-UPDATE.md). A build without Sparkle compiles `Updater` to a
+        // stub, which would ship an app that silently never updates; and a feed or key that
+        // differs from the one the sources name would ship one that asks the wrong place.
+        let info = Bundle.main.infoDictionary ?? [:]
+        // A lone clone has no Sparkle and no keys (build-app.sh); package.sh refuses to ship that.
+        if Updater.isBuilt || info["SUFeedURL"] != nil {
+            check("updater built", Updater.isBuilt)
+            check("update feed", info["SUFeedURL"] as? String == UpdateFeed.url.absoluteString)
+            check("update key", (info["SUPublicEDKey"] as? String)?.isEmpty == false)
+            check("signed feed only", info["SURequireSignedFeed"] as? Bool == true)
+            check("checks off at first", info[UpdateFeed.sparkleChecksKey] as? Bool == false)
+        }
         return ok
     }
 }

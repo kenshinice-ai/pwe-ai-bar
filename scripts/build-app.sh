@@ -10,7 +10,38 @@ cd "$(dirname "$0")/.."
 APP_NAME="PWE AI Bar"
 BUNDLE_ID="com.paradiseproduction.pweaibar"
 VERSION="$(cat VERSION 2>/dev/null || echo 0.1.0)"
+# Two overrides, for scripts/update-test.sh only: an update is tested between two builds with
+# different versions, under another bundle ID so Sparkle's settings never land in the real
+# app's preferences. Under another ID the Settings footer shows a dash for the version.
+[[ -n "${PWEBAR_BUNDLE_ID:-}" ]] && BUNDLE_ID="$PWEBAR_BUNDLE_ID"
+[[ -n "${PWEBAR_VERSION:-}" ]] && VERSION="$PWEBAR_VERSION"
 CONFIG="${1:-release}"
+
+# Sparkle, pinned (version and SHA-256) and shared by the free PWE tools: 07 TOOLS/AUTO-UPDATE.md.
+# It is unpacked under ~/Library/Caches, outside iCloud. PWE_SPARKLE_DIR names an unpacked release
+# directly; otherwise 07 TOOLS/sparkle-deps.sh fetches it. 07 TOOLS is the folder holding this
+# repository, which from a git worktree is not `..`, so git is asked where the main checkout is.
+# A lone clone has neither: it builds without the updater, and package.sh refuses to ship that.
+SPARKLE_DIR="${PWE_SPARKLE_DIR:-}"
+if [[ -z "$SPARKLE_DIR" ]]; then
+  TOOLS="$(cd "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../.." 2>/dev/null && pwd || true)"
+  [[ -f "$TOOLS/sparkle-deps.sh" ]] || TOOLS=".."
+  if [[ -f "$TOOLS/sparkle-deps.sh" ]]; then
+    SPARKLE_DIR="$(zsh "$TOOLS/sparkle-deps.sh")" || { echo "✗ could not get Sparkle ($TOOLS/sparkle-deps.sh)"; exit 1; }
+  fi
+fi
+SPARKLE_FLAGS=()
+if [[ -n "$SPARKLE_DIR" ]]; then
+  [[ -d "$SPARKLE_DIR/Sparkle.framework" ]] || { echo "✗ no Sparkle.framework in $SPARKLE_DIR"; exit 1; }
+  SPARKLE_FLAGS=(-Xswiftc -F -Xswiftc "$SPARKLE_DIR" -Xswiftc -DPWEBAR_SPARKLE
+                 -Xlinker -F -Xlinker "$SPARKLE_DIR"
+                 -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+else
+  echo "! No Sparkle (no ../sparkle-deps.sh, no PWE_SPARKLE_DIR): building without the updater."
+fi
+# The update key and feed: AUTO-UPDATE.md §1 and §2 step 3. The public half only.
+SPARKLE_KEY="eXfjaNb5CmUc4xm2dY1JbMf+QEUjmB05fTEjjdPgqdw="
+SPARKLE_FEED="https://pwestudio.site/updates/aibar.xml"
 
 # Gate, not a reminder. A key used in Sources but absent from zh-Hans ships as one English row
 # inside an otherwise Chinese panel — the kind of defect that survives a demo. Building the
@@ -31,8 +62,11 @@ BUILD_ARGS=(-c "$CONFIG")
 # One pass, not two. Asking for --show-bin-path is itself a build invocation: it re-resolves
 # and re-parses the package graph every time the app is assembled, for a path that the same
 # arguments already determine.
+# The same flags on both calls: a different set rebuilds everything. Only the app target is
+# built, so the test target never meets `import Sparkle` (swift test builds the stub instead).
+BUILD_ARGS+=(${SPARKLE_FLAGS[@]+"${SPARKLE_FLAGS[@]}"})
 BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
-swift build "${BUILD_ARGS[@]}" > /dev/null
+swift build "${BUILD_ARGS[@]}" --product PWEAIBar > /dev/null
 BIN="$BIN_DIR/PWEAIBar"
 [[ -f "$BIN" ]] || { echo "✗ $BIN not found"; exit 1; }
 
@@ -48,6 +82,31 @@ cp "$BIN" "$APP/Contents/MacOS/PWEAIBar"
 # objects they point at are deleted with the scratch folder anyway. Function names stay, so crash
 # reports still read; a debug build keeps the map for lldb. Before signing: strip breaks a signature.
 [[ "$CONFIG" == release ]] && strip -S "$APP/Contents/MacOS/PWEAIBar"
+
+# Sparkle's framework, as Xcode would embed it: nothing is built against the shipped copy, so no
+# headers or module maps; and no XPC services, which are for sandboxed apps (this one is not).
+# Its licence (MIT) travels with it.
+SPARKLE_PLIST=""
+if [[ -n "$SPARKLE_DIR" ]]; then
+  FW="$APP/Contents/Frameworks/Sparkle.framework"
+  mkdir -p "$APP/Contents/Frameworks"
+  ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/Sparkle.framework" "$FW"
+  for PART in Headers Modules PrivateHeaders XPCServices; do
+    rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
+  done
+  cp "$SPARKLE_DIR/LICENSE" "$APP/Contents/Resources/Sparkle LICENSE.txt"
+  # Checks stay off until the reader turns them on; SUEnableAutomaticChecks=false also stops
+  # Sparkle asking by itself. Once on, a new version downloads and installs on quit.
+  SPARKLE_PLIST="
+  <key>SUFeedURL</key><string>$SPARKLE_FEED</string>
+  <key>SUPublicEDKey</key><string>$SPARKLE_KEY</string>
+  <key>SURequireSignedFeed</key><true/>
+  <key>SUVerifyUpdateBeforeExtraction</key><true/>
+  <key>SUEnableSystemProfiling</key><false/>
+  <key>SUScheduledCheckInterval</key><integer>86400</integer>
+  <key>SUEnableAutomaticChecks</key><false/>
+  <key>SUAutomaticallyUpdate</key><true/>"
+fi
 
 # SPM emits resources as a bundle beside the binary; carry it along or the fonts, the price
 # list and the hook script all go missing at runtime.
@@ -84,7 +143,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <!-- Menu bar only: no Dock icon, no app switcher entry. -->
   <key>LSUIElement</key><true/>
-  <key>NSHumanReadableCopyright</key><string>© 2026 PWE Group Pty Ltd</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 PWE Group Pty Ltd</string>$SPARKLE_PLIST
 </dict>
 </plist>
 PLIST
@@ -102,9 +161,21 @@ IDENTITY="$(security find-identity -v -p codesigning \
   | sed -E 's/.*"(.*)".*/\1/' || true)"
 fi
 [[ -z "$IDENTITY" ]] && IDENTITY="-"
-codesign --force --deep --sign "$IDENTITY" "$APP" 2>/dev/null || \
-  codesign --force --deep --sign - "$APP" 2>/dev/null || true
+# The file provider's attributes, when the app is assembled inside iCloud (the default build/):
+# codesign refuses a bundle carrying them.
+xattr -cr "$APP" 2>/dev/null || true
+if ! ./scripts/sign-app.sh "$APP" "$IDENTITY" 2>/dev/null; then
+  IDENTITY="-"
+  ./scripts/sign-app.sh "$APP" - 2>/dev/null || true
+fi
 echo "▸ Signed with: $IDENTITY"
+
+# The app must link the framework it carries, through @rpath and nothing absolute: a build that
+# lost PWEBAR_SPARKLE compiles the updater to a stub and would ship an app that never updates.
+if [[ -n "$SPARKLE_DIR" ]]; then
+  otool -L "$APP/Contents/MacOS/PWEAIBar" | grep -q "@rpath/Sparkle.framework/Versions/B/Sparkle" \
+    || { echo "✗ PWEAIBar does not link Sparkle through @rpath"; exit 1; }
+fi
 
 # The gate this app went twelve releases without. SwiftPM's Bundle.module looks for resources at
 # the .app root, then at an absolute build path; neither is where an .app keeps them, so every

@@ -21,7 +21,7 @@ struct PanelView: View {
     /// Defaulted so every existing call site and test keeps compiling without knowing this
     /// strip exists. Declared here rather than at the end because a struct's memberwise
     /// initialiser takes its arguments in declaration order, and the shell passes it here.
-    @ObservedObject var updates: UpdateCheck = UpdateCheck()
+    @ObservedObject var updates: Updater = .shared
     /// The usable height of the screen the panel will hang from.
     ///
     /// A closure, and supplied by whoever owns the status item, because `NSScreen.main` is the
@@ -182,28 +182,27 @@ struct PanelView: View {
 
     /// One strip with two jobs, and it is nil the rest of the time.
     ///
-    /// Before anyone has been asked, it asks — one line, in the place already being looked at,
-    /// rather than a dialog on launch. After that it only ever reappears to say a new version
-    /// exists, and it says it with a button rather than a command: someone who has to be told to
-    /// open Terminal and type `brew upgrade` is someone who stays on the version with the bug.
+    /// Before anyone has been asked, it asks: one line, in the place already being looked at,
+    /// rather than a dialog on launch. The question says what a yes means, because from 1.7.0 a
+    /// yes installs. After that it only reappears when a scheduled check found a version that
+    /// did not install by itself, and it says so with a button: Sparkle's window does the rest.
     private var showsUpdateStrip: Bool {
-        updates.available != nil || prefs.updateChecks == nil
+        updates.pending != nil || prefs.updateChecks == nil
     }
 
     @ViewBuilder private var updateStrip: some View {
-        if let release = updates.available {
+        if let version = updates.pending {
             // One key with a placeholder, not two around a number: 「1.2.0 版已发布」 puts the
             // version where English puts the word "Version", so a concatenated sentence can only
             // be right in one language.
-            strip(String(format: L("panel.update.ready", "Version %@ is out"), release.version),
-                  primary: (L("panel.update.download", "Download"),
-                            { NSWorkspace.shared.open(UpdateCheck.downloadPage) }),
-                  secondary: (L("panel.update.later", "Later"), { updates.dismiss() }))
+            strip(String(format: L("panel.update.ready", "Version %@ is out"), version),
+                  primary: (L("panel.update.install", "Update…"), { updates.checkNow() }),
+                  secondary: (L("panel.update.later", "Later"), { updates.later() }))
         } else if prefs.updateChecks == nil {
-            strip(L("panel.update.ask", "Tell you when there is a new version?"),
+            strip(L("panel.update.ask", "Install new versions automatically?"),
                   primary: (L("panel.update.yes", "Yes"), {
                       prefs.updateChecks = true
-                      Task { await updates.check() }
+                      updates.setAutomatic(true)
                   }),
                   secondary: (L("panel.update.no", "No"), { prefs.updateChecks = false }))
         }
