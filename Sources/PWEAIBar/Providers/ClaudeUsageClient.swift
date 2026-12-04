@@ -2,7 +2,7 @@ import Foundation
 
 /// One ephemeral session for quota traffic; credentials never enter a cookie store.
 ///
-/// Two endpoints, and both only read: the quota, and the prepaid balance. The token endpoint that
+/// Three endpoints, and all only read: the quota, the account's plan, and the prepaid balance. The token endpoint that
 /// used to sit beside them is gone on purpose: renewing is Claude Code's to do, because only the
 /// renewer can store the replacement.
 final class ClaudeUsageClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
@@ -41,6 +41,16 @@ final class ClaudeUsageClient: NSObject, URLSessionTaskDelegate, @unchecked Send
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         r.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         r.setValue(ClaudeProvider.userAgent, forHTTPHeaderField: "User-Agent")
+        return r
+    }
+
+    /// The account and its organisation as the server has them now, plan included. The login
+    /// record's `subscriptionType` and `rateLimitTier` are written at sign-in and never updated:
+    /// on 2026-12-04, after an upgrade to Ultra, the record still said `max` / `max_5x` while this
+    /// said "Ultra" / `default_claude_max_20x`.
+    static func profile(token: String) -> URLRequest {
+        var r = usage(token: token)
+        r.url = URL(string: "https://api.anthropic.com/api/oauth/profile")!
         return r
     }
 

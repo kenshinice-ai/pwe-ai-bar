@@ -901,7 +901,7 @@ struct PanelView: View {
         // The plan's own dollar credit first: it is spent before anything bought.
         let details = snap.claudeDetails
         for a in details.allowances {
-            let label = details.plan?.lowercased() == "max" ? L("panel.allowance.max", "Max included credit")
+            let label = (details.planName ?? details.plan)?.lowercased() == "max" ? L("panel.allowance.max", "Max included credit")
                                                             : L("panel.allowance", "Included credit")
             var text = String(format: L("panel.allowance.used", "%@ %@ used of %@"), label,
                               Self.money(a.usedUSD, "USD"), Self.money(a.limitUSD, "USD"))

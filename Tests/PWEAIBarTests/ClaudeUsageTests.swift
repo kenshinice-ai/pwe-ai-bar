@@ -788,9 +788,9 @@ final class ReadOnlyLoginTests: XCTestCase {
         for renewal in ["oauth/" + "token", "refresh" + "_token", "grant" + "_type"] {
             XCTAssertFalse(client.contains(renewal), "the client can renew a login: \(renewal)")
         }
-        // Two endpoints since 1.6.7 — the quota and the prepaid balance — and both only read: no
-        // request in the client ever sets a method, so every one of them is a GET.
-        XCTAssertEqual(client.components(separatedBy: "URL(string:").count - 1, 2, "two endpoints, both read")
+        // Three endpoints since 1.6.9 — the quota, the plan and the prepaid balance — and all only
+        // read: no request in the client ever sets a method, so every one of them is a GET.
+        XCTAssertEqual(client.components(separatedBy: "URL(string:").count - 1, 3, "three endpoints, all read")
         XCTAssertFalse(client.contains("http" + "Method"), "a request that is not a GET")
     }
 

@@ -106,9 +106,13 @@ enum Probe {
         // Wait for data rather than a fixed sleep. The first run of a freshly built binary can
         // sit on a keychain dialog — an ad-hoc signature changes on every build, so macOS treats
         // each one as a new app — and a fixed sleep silently renders an empty panel.
+        //
+        // Both halves, quota and trophy. The trophy normally comes from the disk cache at once, but
+        // a changed price table rebuilds it from every log, which outlasts the quota read; breaking
+        // on the quota alone drew a $0.00 trophy page after the 2026-12-04 price update.
         let deadline = Date().addingTimeInterval(75)
         while Date() < deadline {
-            if !store.snapshot.windows.isEmpty || store.snapshot.trophy.turns > 0 { break }
+            if !store.snapshot.windows.isEmpty && store.snapshot.trophy.turns > 0 { break }
             try? await Task.sleep(for: .milliseconds(400))
         }
         if store.snapshot.windows.isEmpty && store.snapshot.trophy.turns == 0 {

@@ -258,7 +258,7 @@ final class Store: ObservableObject {
             snapshot.windows.removeAll { $0.provider == .claude }
             snapshot.windows += windows
             snapshot.claudeDetails = details
-            snapshot.plans[.claude] = details.plan
+            snapshot.plans[.claude] = details.planName ?? details.plan
             snapshot.stale = reading.stale
             onSnapshot?(snapshot)
             dispatchAlerts()

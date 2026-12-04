@@ -86,8 +86,8 @@ struct Pricing: Codable {
         subscriptionMonthlyUSD: 20,
         subscriptions: Subscriptions(plans: [
             "pro": .init(display: "Pro", USD: 20),
-            "max_5x": .init(display: "Max 5×", USD: 100, AUD: 150),
-            "max_20x": .init(display: "Max 20×", USD: 200),
+            "max_5x": .init(display: "Max", USD: 100, AUD: 150),
+            "max_20x": .init(display: "Ultra", USD: 200),
         ])
     )
 

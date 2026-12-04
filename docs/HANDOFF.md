@@ -1,6 +1,7 @@
 # PWE AI Bar — 接手说明
 
-最后更新 2026-10-18。**1.6.8 已发布**（2026-10-18）：Claude 一节显示 Max 计划自带的美元额度，见「Max 计划自带的美元额度」。
+最后更新 2026-12-04。**下一版（未发版，已提交未推送）**：套餐改读服务器（Ultra 不再显示成 MAX）、额度取到 0.1%、价目表补七个模型，见「套餐名读服务器，价目表 2026-12-04」。
+**1.6.8 已发布**（2026-10-18）：Claude 一节显示 Max 计划自带的美元额度，见「Max 计划自带的美元额度」。
 校验和 `a3231957…53d1`，站点、cask、更新端点都是 1.6.8，本机经 `brew upgrade` 装好，面板显示「Max 赠送额度 已用 US$56.65 / US$250 · 11月5日重置」。
 **1.6.7 已发布**（2026-10-18）：Claude 一节显示预付余额，见「Claude 的预付余额」。
 校验和 `3f23e2eb…0b0b`，站点、cask、更新端点都是 1.6.7，本机经 `brew upgrade` 装好；装好的 app 跑 `--credentials` 读到 AU$0.00。
@@ -39,7 +40,7 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，无第三方依赖。
 
 ## 等 Lee
 
-没有。
+- **[决定] 发不发下一版（套餐读服务器、价目表 2026-12-04）** — 推荐发 1.6.9；不发的话本机仍显示 MAX、回本按 Max 价算、七个模型按 0 计 · 自 2026-12-04
 
 ---
 
@@ -75,6 +76,23 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，无第三方依赖。
 > ⚠️ 不要加「用掉重置」的按钮。用不用、什么时候用，是用户在 Codex 里的决定。本 app 只读不写，这一条和 Claude 登录只读是同一个原则。
 
 测试：`QuotaTests` 两条（实测回复的形状；余额只在大于 0 时显示）。
+
+## 套餐名读服务器，价目表 2026-12-04（未发版）
+
+结论：登录里的套餐字段会过期，套餐名和档位改读 `/api/oauth/profile`。
+
+- 起因：2026-12-04 Lee 升级到 Ultra，面板仍显示 MAX，回本倍数按 Max 5× 的 US$100 算出 62×。
+- 登录里的 `subscriptionType`、`rateLimitTier` 只在登录时写，升级后不变。2026-12-04 实测仍是 `max` / `default_claude_max_5x`。
+- `GET /api/oauth/profile`（同一枚令牌，`user:profile` 权限）的 `organization.plan_display_name` 是「Ultra」，`rate_limit_tier` 是 `default_claude_max_20x`。
+- 做法：额度读成功后问一次，最多每 6 小时一次（`ClaudeProvider.refreshProfile`）。徽章用服务器给的名字，定价用服务器给的档位。读不到就退回登录里的字段，不影响额度。
+- 价目页（claude.com/pricing，2026-12-04）只剩 Free、Pro、Max（US$100）、Ultra（US$200）。Ultra 的升级链接写 `plan=max_20x`，所以表里 `max_20x` 改叫 Ultra，`max_5x` 改叫 Max。价目页只给美元，Ultra 的澳元价未核实，没有填。
+- Ultra 没有五小时额度窗口：额度回复里没有 `five_hour`，面板少一行是对的。Max 的美元赠送额度（`iguana_necktie`）在 Ultra 上也没有了。
+- 额度回复多了 `utilization_precise` / `percent_precise`（到 0.1%）。有就用它（`ClaudeUsageMapper.precise`）：整数台阶让速率估计更粗。两个来源一个精确、一个整数时，差 0.5 以内算同一个读数，留精确的。
+- 价目表（2026-12-04 核对官方两页）：补 fable 5.2、mythos 5.2（$8/$40，缓存读 0.025×）、sonnet 5.5（$2/$10，0.05×）、haiku 5.5（$0.10/$0.50，按 10 万 token 以下的低档计）、gpt-6.1-sol / gpt-6.2-sol（$2/$10，0.05×）、gpt-6.2-astra（$8/$40，0.05×）。gpt-5.6-sol 由 $4/$20 调到 $5/$30。gpt-5.6-luna 这次没有重核。`codex-auto-review` 仍不定价。
+- 本机全部日志按新表重算（2026-12-04）：等效成本 $25,652 → $29,189；重读一遍 121 秒，占满一个核。每台机器在价目表变了之后第一次刷新时会重读一遍。
+- `--panel` 渲染现在等额度和战绩都到了再画（最多 75 秒）。只等额度时，价目表一变，战绩页画出来是 $0.00。
+
+测试：`BalanceTests` 加三条（精确百分比、套餐读服务器、读不到时退回登录），`CodexUsageTests` 改成新价，只读守卫允许三个 URL。
 
 ## Claude 的预付余额（2026-10-18，随 1.6.7 发布）
 

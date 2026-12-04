@@ -38,7 +38,7 @@ final class TrophyRangeTests: XCTestCase {
                                                      override: nil, overrideUSD: nil))
         XCTAssertEqual(aud.monthly, 150, "what the reader pays")
         XCTAssertEqual(aud.monthlyUSD, 100, "what the multiple is computed against")
-        XCTAssertEqual(aud.display, "Max 5×")
+        XCTAssertEqual(aud.display, "Max", "Anthropic's name for it since late 2026; max_20x is Ultra")
 
         let usd = try XCTUnwrap(pricing.subscription(planKey: "max_5x", currency: "USD",
                                                      override: nil, overrideUSD: nil))

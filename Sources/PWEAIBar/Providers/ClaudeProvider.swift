@@ -24,12 +24,15 @@ actor ClaudeProvider {
         /// The organisation Claude Code's login belongs to, for the prepaid balance. Nothing by
         /// default, so no test asks for a balance it did not set up.
         var organization: () -> String? = { nil }
+        /// Whether to ask the server for the plan. Off by default for the same reason.
+        var readsProfile = false
         static let live = Access(own: Credentials.ownToken,
                                  load: { try ClaudeCredentialStore().load(patient: $0) },
                                  save: { Credentials.storeOwnToken($0) },
                                  stamp: { ClaudeCredentialStore().stamp() },
                                  renew: { ClaudeRenewer.live.renew() },
-                                 organization: { ClaudeCredentialStore.organization() })
+                                 organization: { ClaudeCredentialStore.organization() },
+                                 readsProfile: true)
     }
     enum Blocker: Error, Equatable {
         case none, notLoggedIn, notInstalled, keychainRefused, unauthorized, forbidden, network
@@ -106,6 +109,9 @@ actor ClaudeProvider {
         /// The server's rate-limit tier. Separates Max 5× from Max 20×, which the plan name
         /// does not, and that difference is a factor of two in what the subscription costs.
         var tier: String?
+        /// The plan's own name as the server gives it ("Ultra"), from the profile. `plan` is the
+        /// login's `subscriptionType`, which is written at sign-in and goes stale on an upgrade.
+        var planName: String?
         var spend: ClaudeSpend?
         var balance: ClaudeBalance?
         var allowances: [ClaudeAllowance] = []
@@ -132,6 +138,8 @@ actor ClaudeProvider {
     private var retryNetworkAt: Date?
     /// When the balance was last asked, and for which organisation.
     private var balanceAsked: (at: Date, organization: String)?
+    /// The last profile answer: the plan's name and tier as the server has them.
+    private var profile: (at: Date, name: String?, tier: String?)?
     private(set) var details = Details()
     private(set) var blocker: Blocker = .none
     var source: Credentials.Source { details.source }
@@ -418,6 +426,7 @@ actor ClaudeProvider {
             case .unauthorized, .forbidden, .notLoggedIn, .notInstalled, .credentialsChanged:
                 cache = []; details.spend = nil; details.plan = nil; details.tier = nil
                 details.balance = nil; balanceAsked = nil; details.allowances = []
+                details.planName = nil; profile = nil
                 details.lastSuccessAt = nil
             case .network, .invalidResponse:
                 retryNetworkAt = now().addingTimeInterval(60)
@@ -468,8 +477,33 @@ actor ClaudeProvider {
         details.source = token.source
         blocker = .none; retryNetworkAt = nil
         clearRenewal()
+        await refreshProfile(token)
         await refreshBalance(token)
         return (cache, cache.contains(where: \.isStale))
+    }
+
+    /// The plan as the server has it now. Asked after a successful quota read, at most every six
+    /// hours: a plan changes about once a year, and the login it would correct is read every few
+    /// seconds. A failure keeps the last answer — or, with none, the login's own fields — and is
+    /// never why the quota reads as failed.
+    private func refreshProfile(_ token: Credentials.Token) async {
+        guard access.readsProfile else { return }
+        if profile.map({ now().timeIntervalSince($0.at) >= 6 * 3600 }) ?? true {
+            let asked = now()
+            if let reply = try? await request(ClaudeUsageClient.profile(token: token.value)),
+               (reply.1 as? HTTPURLResponse)?.statusCode == 200, reply.0.count <= 1_048_576,
+               let root = try? JSONSerialization.jsonObject(with: reply.0) as? [String: Any] {
+                let org = root["organization"] as? [String: Any] ?? [:]
+                profile = (asked, ClaudeValue.text(org["plan_display_name"]), ClaudeValue.text(org["rate_limit_tier"]))
+            } else if profile == nil {
+                // Not asked again on every sweep: a failing endpoint waits out the same six hours.
+                profile = (asked, nil, nil)
+            } else {
+                profile?.at = asked
+            }
+        }
+        details.planName = profile?.name
+        if let tier = profile?.tier { details.tier = tier }
     }
 
     /// The prepaid balance moves when somebody buys credits or spends past the plan — rarely — so

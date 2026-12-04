@@ -142,13 +142,21 @@ enum ClaudeUsageMapper {
         Decimal(string: String(value), locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// The tenth-of-a-percent figure when the server sends one (`utilization_precise`,
+    /// `percent_precise`, measured 2026-12-04), else the whole number beside it. Whole steps
+    /// leave long plateaus in the samples, and the pace is only as fine as its steps.
+    static func precise(_ node: [String: Any], _ key: String) -> Any? {
+        if let fine = node[key + "_precise"], ClaudeValue.number(fine) != nil { return fine }
+        return node[key]
+    }
+
     static func map(_ root: [String: Any], at now: Date) throws -> Result {
         var rows: [String: QuotaWindow] = [:]
         for key in root.keys.sorted() where key == "five_hour" || key == "seven_day" || key.hasPrefix("seven_day_") {
             guard let node = root[key] as? [String: Any] else { continue }
             let channel: Channel = key == "five_hour" ? .session : key == "seven_day" ? .week : .other
             guard let row = try window(id: key, title: title(key), channel: channel, node: node,
-                                       percentage: node["utilization"], now: now) else { continue }
+                                       percentage: precise(node, "utilization"), now: now) else { continue }
             rows[key] = row
         }
         for node in root["limits"] as? [[String: Any]] ?? [] {
@@ -168,10 +176,15 @@ enum ClaudeUsageMapper {
                 channel = .other
             }
             guard let row = try window(id: id, title: label, channel: channel, node: node,
-                                       percentage: node["percent"], now: now) else { continue }
+                                       percentage: precise(node, "percent"), now: now) else { continue }
             if var existing = rows[id] {
-                if let a = existing.percent, let b = row.percent, abs(a - b) > 0.001 {
+                // The same window reported twice, once perhaps to a tenth and once whole: within
+                // the rounding they agree, and the finer figure is kept. Beyond it they conflict.
+                if let a = existing.percent, let b = row.percent, abs(a - b) > 0.5 + 0.001 {
                     throw Failure.conflictingWindows
+                }
+                if let a = existing.percent, let b = row.percent, a == a.rounded(), b != b.rounded() {
+                    existing.percent = b
                 }
                 if let a = existing.resetsAt, let b = row.resetsAt, abs(a.timeIntervalSince(b)) > 1 {
                     throw Failure.conflictingWindows

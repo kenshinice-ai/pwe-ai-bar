@@ -117,17 +117,21 @@ final class CodexUsageTests: XCTestCase {
     /// built around, and the source it came from is recorded beside each rate in the file.
     func testCodexModelsArePricedAtTheirPublishedRates() throws {
         let p = try pricing()
-        for (model, input, output) in [("gpt-6-astra", 10.0, 50.0),
-                                       ("gpt-5.6-sol", 4.0, 20.0),
-                                       ("gpt-5.6-luna", 0.2, 1.2),
-                                       ("gpt-5.3-codex", 1.75, 14.0)] {
+        // 2026-12-04: gpt-5.6-sol went from $4/$20 to $5/$30, and the 6.1/6.2 models read their
+        // cache at a twentieth of the input rate ($0.10 against $2.00), not a tenth.
+        for (model, input, output, cached) in [("gpt-6.2-astra", 8.0, 40.0, 0.05),
+                                               ("gpt-6.2-sol", 2.0, 10.0, 0.05),
+                                               ("gpt-6.1-sol", 2.0, 10.0, 0.05),
+                                               ("gpt-6-astra", 10.0, 50.0, 0.10),
+                                               ("gpt-5.6-sol", 5.0, 30.0, 0.10),
+                                               ("gpt-5.6-luna", 0.2, 1.2, 0.10),
+                                               ("gpt-5.3-codex", 1.75, 14.0, 0.10)] {
             let r = try XCTUnwrap(p.models[model], model)
             XCTAssertEqual(r.input, input, accuracy: 0.0001, "\(model) input")
             XCTAssertEqual(r.output, output, accuracy: 0.0001, "\(model) output")
-            // Cached input is a tenth of the input rate on every one of them, and a cache write
-            // is 1.25× from GPT-5.6 on — the same shape as Anthropic's, which is why the
-            // defaults carry it and the file does not restate it.
-            XCTAssertEqual(r.cacheReadMultiple, 0.10, accuracy: 0.0001, "\(model) cached input")
+            // A cache write is 1.25× on every one of them from GPT-5.6 on — the same shape as
+            // Anthropic's, which is why the defaults carry it.
+            XCTAssertEqual(r.cacheReadMultiple, cached, accuracy: 0.0001, "\(model) cached input")
             XCTAssertEqual(r.cacheWriteMultiple, 1.25, accuracy: 0.0001, "\(model) cache write")
             XCTAssertNotNil(r.source, "\(model) must say where its rate came from")
         }
