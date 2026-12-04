@@ -44,7 +44,7 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，无第三方依赖。
 
 ## 等 Lee
 
-- **[动手] 点一次「Install Update」** — 运行 `scripts/update-test.sh run migrated`，在弹出的 Software Update 窗口点 Install Update，看 app 重启后是 1.7.0；然后 `scripts/update-test.sh stop` · 不做的话「点按钮安装并重启」这条路没有人看过（「退出时安装」已实测）· 自 2026-11-28
+没有。
 
 ## 阶段
 
@@ -99,12 +99,12 @@ Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle �
 | 开关开 | 启动后立刻取清单、下载镜像；退出后装成 1.7.0；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过 |
 | 旧开关迁移 | `SUEnableAutomaticChecks=1`、`SUAutomaticallyUpdate=0`；取了清单，没有下载；Sparkle 显示了 Software Update 窗口 |
 | 清单被改过 | `SUSparkleErrorDomain 1000`，没有下载，版本仍是 1.6.8 |
+| 旧开关迁移，Lee 点「Install Update」（2026-12-04） | 取清单、下载镜像，装成 1.7.0 后自己重启（新 pid）；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过。之后偏好是 `SUAutomaticallyUpdate = 1`：Lee 是否勾了窗口里的「以后自动」未核实 |
 
 测试镜像的成品检查：`✓ ship-check passed`（4 个 Mach-O，3 条允许的字符串）。244 个测试全过。
 
 未验证：
 
-- 在 Sparkle 窗口里点「Install Update」后安装并重启。原因：Claude 会话点不到这个窗口。见「等 Lee」。
 - 正式 bundle ID 的构建没有启动过。原因：它会把 Sparkle 的设置写进本机正式 app 的偏好设置。它和测试构建只差 Info.plist 里的 bundle ID。
 - 设置页「更新」一行和面板的询问一行只看过渲染图（中英文各一张，不带 Sparkle 的测试构建）。「现在检查」按钮、找到新版时的那一行、迁移用户的那句说明没有看过渲染。
 - 隔很久不退出时 Sparkle 的提醒（默认一周）没有等过。

@@ -140,6 +140,12 @@ status)
 stop)
   # Quit the way the Quit button does (terminate, not a signal): install-on-quit is the path a
   # reader takes. Then wait for Sparkle's installer, which outlives the app, to finish.
+  # After "Install Update" Sparkle relaunches the app under a new pid, so app.pid can name a
+  # process that is gone while the updated copy runs on (2026-12-04). Find it by its path then.
+  if ! { [[ -f "$ROOT/app.pid" ]] && pgrep -F "$ROOT/app.pid" >/dev/null 2>&1; }; then
+    pgrep -f "$APP/Contents/MacOS/PWEAIBar" | head -1 > "$ROOT/app.pid.new" || true
+    if [[ -s "$ROOT/app.pid.new" ]]; then mv "$ROOT/app.pid.new" "$ROOT/app.pid"; else rm -f "$ROOT/app.pid.new"; fi
+  fi
   if [[ -f "$ROOT/app.pid" ]] && pgrep -F "$ROOT/app.pid" >/dev/null 2>&1; then
     swift -e 'import AppKit
 if let app = NSRunningApplication(processIdentifier: pid_t(CommandLine.arguments[1])!) { app.terminate() }' "$(cat "$ROOT/app.pid")" 2>/dev/null \
