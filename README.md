@@ -122,7 +122,9 @@ written back, and that machine's CLI had to sign in again. What reading only cos
 you install".
 
 The token goes to `api.anthropic.com` and nowhere else. **No telemetry, no crash reporting, and no
-account of any kind.**
+account of any kind.** The only other request is for updates, off until you turn on "Install new
+versions automatically" or choose "Check for Updates…": it goes to `pwestudio.site` and carries the
+app's name and version and, like any web request, your language setting.
 
 The diagnostics print no tokens, account identifiers or server bodies:
 
@@ -195,10 +197,12 @@ Better said here than discovered later.
 
 ## Building from source
 
-No third-party dependencies.
+One third-party library: [Sparkle](https://sparkle-project.org) 2.9.6 (MIT), which installs updates.
+`scripts/build-app.sh` fetches it through `../sparkle-deps.sh` and links it; `swift test` and CI build
+without it, against a stand-in that never checks.
 
 ```bash
-swift test                      # 185 tests
+swift test                      # 247 tests
 ./scripts/build-app.sh          # assembles and signs into build/PWE AI Bar.app
 open "build/PWE AI Bar.app"
 ```

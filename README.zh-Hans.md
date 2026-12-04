@@ -107,7 +107,7 @@ macOS 的钥匙串授权是按「条目 × 程序」给的。Claude Code 用 `/u
 **它只读。** 应用从不续期这个登录，也从不写这条记录。1.4.0 及更早的版本两件都做，而且真付出过代价：
 2026 年 9 月 8 日，某台机器上三次续期写不回去，那台机器的 CLI 只能重新登录。只读的代价写在下面「装之前先看」。
 
-令牌只发往 `api.anthropic.com`，不去别处。**没有统计、没有崩溃上报、不需要任何账号。**
+令牌只发往 `api.anthropic.com`，不去别处。**没有统计、没有崩溃上报、不需要任何账号。**唯一的另一个请求来自更新：打开「自动安装新版本」或点「检查更新…」之前不会发出。它发往 `pwestudio.site`，带应用名、版本号，以及和所有网页请求一样的系统语言设置。
 
 诊断命令一律不打印令牌、账号标识或服务器正文：
 
@@ -170,10 +170,11 @@ macOS 的钥匙串授权是按「条目 × 程序」给的。Claude Code 用 `/u
 
 ## 从源码构建
 
-无第三方依赖。
+唯一的第三方库是负责安装更新的 [Sparkle](https://sparkle-project.org) 2.9.6（MIT 许可）。
+`scripts/build-app.sh` 经 `../sparkle-deps.sh` 取得并链接它；`swift test` 和 CI 不带它构建，用一个从不检查的空壳代替。
 
 ```bash
-swift test                      # 185 个
+swift test                      # 247 个
 ./scripts/build-app.sh          # 组装并签名到 build/PWE AI Bar.app
 open "build/PWE AI Bar.app"
 ```

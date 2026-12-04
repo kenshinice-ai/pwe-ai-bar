@@ -1,8 +1,10 @@
 # PWE AI Bar — 接手说明
 
-最后更新 2026-12-04。**1.6.9 已发布**（2026-12-04）：套餐改读服务器（Ultra 不再显示成 MAX）、额度取到 0.1%、价目表补七个模型，见「套餐名读服务器，价目表 2026-12-04」。
+最后更新 2026-12-04。**1.7.0 已发布**（2026-12-04）：Sparkle 自动更新，见「Sparkle 自动更新」。
+校验和 `ad44e92d…3a8b`，DMG 2,547,975 字节；更新清单 `https://pwestudio.site/updates/aibar.xml` 已上线（HTTP 200，`application/xml`，1.7.0）。cask 加了 `auto_updates true`。本机经 `brew upgrade` 装好，`--selfcheck` 五项更新检查全过。
+本机 1.6.x 时开着提醒，所以迁移成「检查开、自动安装关」（`SUEnableAutomaticChecks = 1`、`SUAutomaticallyUpdate = 0`），首次检查 18:03 没有新版。
+**1.6.9 已发布**（2026-12-04）：套餐改读服务器（Ultra 不再显示成 MAX）、额度取到 0.1%、价目表补七个模型，见「套餐名读服务器，价目表 2026-12-04」。
 校验和 `ab3bbe77…9c59`，站点、cask、更新端点都是 1.6.9，本机经 `brew upgrade` 装好，面板显示 ULTRA，战绩页「Ultra · $200/mo」。
-**Sparkle 自动更新已合并进 main**（2026-12-04，Lee 说「合并 发」），随 1.7.0 发布：见「Sparkle 自动更新」。
 **1.6.8 已发布**（2026-10-18）：Claude 一节显示 Max 计划自带的美元额度，见「Max 计划自带的美元额度」。
 校验和 `a3231957…53d1`，站点、cask、更新端点都是 1.6.8，本机经 `brew upgrade` 装好，面板显示「Max 赠送额度 已用 US$56.65 / US$250 · 11月5日重置」。
 **1.6.7 已发布**（2026-10-18）：Claude 一节显示预付余额，见「Claude 的预付余额」。
@@ -43,15 +45,14 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，无第三方依赖。
 ## 等 Lee
 
 - **[动手] 点一次「Install Update」** — 运行 `scripts/update-test.sh run migrated`，在弹出的 Software Update 窗口点 Install Update，看 app 重启后是 1.7.0；然后 `scripts/update-test.sh stop` · 不做的话「点按钮安装并重启」这条路没有人看过（「退出时安装」已实测）· 自 2026-11-28
-- **[决定] 隐私说明要不要写出「系统语言」** — 推荐写（app 内已这样写）：实测请求带 `Accept-Language` · 不定的话 AI Bar 和 Lumen Bar、产品页的说法不一致 · 自 2026-11-28
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：发 1.7.0（Sparkle）并上线更新清单 · 负责：PWE AI Bar 会话 · 卡在：没有 · 自 2026-12-04
+- **[阶段] 维护** — 下一步：下一版发出后，核对 1.7.0 自己更新上去 · 负责：PWE AI Bar 会话 · 卡在：没有 · 自 2026-12-04
 
 ---
 
-## Sparkle 自动更新（2026-11-28 写好，2026-12-04 合并进 main）
+## Sparkle 自动更新（2026-11-28 写好，2026-12-04 随 1.7.0 发布）
 
 Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle 自动更新。共用做法在 `../AUTO-UPDATE.md`（即 `07 TOOLS/AUTO-UPDATE.md`），本 app 遇到的问题记在它的 §2.1。
 
@@ -79,6 +80,8 @@ Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle �
 
 1. 把结尾打印的 `edSignature`、`length`、`build`，加上 `notes_en`、`notes_cn` 两句发布说明，发给「PWE Tools AI 设计」会话。成功判据：对方回复已写进 `_release.js`。
 2. 请 Lee 在工具站会话里说「部署」。成功判据：`curl -s https://pwestudio.site/updates/aibar.xml` 里有新版本号。
+
+1.7.0 例外：Lee 在本会话说了「合并 发」，本会话自己写了 `_release.js`、把 `aibar` 加进 `appcast.py` 的 `REQUIRED`，并部署（工具站 `75302bb`）。
 
 > ⚠️ GitHub release 发出后，不要替换上面的 DMG。
 > 替换后，工具站的部署会停，已装的 app 也会拒绝这次更新。
