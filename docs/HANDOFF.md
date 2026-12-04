@@ -99,7 +99,7 @@ Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle �
 | 开关开 | 启动后立刻取清单、下载镜像；退出后装成 1.7.0；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过 |
 | 旧开关迁移 | `SUEnableAutomaticChecks=1`、`SUAutomaticallyUpdate=0`；取了清单，没有下载；Sparkle 显示了 Software Update 窗口 |
 | 清单被改过 | `SUSparkleErrorDomain 1000`，没有下载，版本仍是 1.6.8 |
-| 旧开关迁移，Lee 点「Install Update」（2026-12-04） | 取清单、下载镜像，装成 1.7.0 后自己重启（新 pid）；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过。之后偏好是 `SUAutomaticallyUpdate = 1`：Lee 是否勾了窗口里的「以后自动」未核实 |
+| 旧开关迁移，Lee 点「Install Update」（2026-12-04） | 取清单、下载镜像，装成 1.7.0 后自己重启（新 pid）；`spctl` 输出 `accepted`、`source=Notarized Developer ID`；`stapler validate` 通过。之后偏好是 `SUAutomaticallyUpdate = 1`，因为 Lee 勾了窗口里的「以后自动下载并安装」（Lee 2026-12-04 确认）。没勾时迁移用户仍只看不装 |
 
 测试镜像的成品检查：`✓ ship-check passed`（4 个 Mach-O，3 条允许的字符串）。244 个测试全过。
 
@@ -109,7 +109,9 @@ Lee 2026-11-28 定：AI Bar 从「提醒，用户自己更新」改成 Sparkle �
 - 设置页「更新」一行和面板的询问一行只看过渲染图（中英文各一张，不带 Sparkle 的测试构建）。「现在检查」按钮、找到新版时的那一行、迁移用户的那句说明没有看过渲染。
 - 隔很久不退出时 Sparkle 的提醒（默认一周）没有等过。
 
-测试留下的东西：`~/Library/Caches/pwe-aibar-update-test/`（两个构建、测试镜像、清单，2026-11-28 实测 153 MB）。删掉：`scripts/update-test.sh clean`。
+测试留下的东西：2026-12-04 已用 `scripts/update-test.sh clean` 删掉（153 MB 和测试 bundle ID 的偏好）。再测时 `scripts/update-test.sh build` 会重新生成，要多公证一个测试镜像。
+
+2026-12-04 清理：worktree `magical-swanson-dae740` 和分支 `claude/magical-swanson-dae740`（已合并）、`docs/ste-lite-v1`、`forecast-engine`、`review-base`（都已在 main 里）删掉。本地的 `review/claude-credential-path` 也删了：两个代码提交在 main 里是 `b26ad78`、`76e92ab`，另两个只动审阅材料；它还在 GitHub 上，恢复用 `git branch review/claude-credential-path origin/review/claude-credential-path`。
 
 ---
 
