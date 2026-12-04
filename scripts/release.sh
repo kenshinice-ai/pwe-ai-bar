@@ -6,8 +6,12 @@
 #   scripts/release.sh 1.0.0 notes.md        # release notes, instead of generated ones
 #
 # In order: preflight · swift test · version bump · build · Developer ID sign · notarise ·
-# staple · Gatekeeper verdict · tag · GitHub release · verify the *published* bytes · Homebrew
-# cask. Stops at the first failure.
+# staple · Sparkle signature · Gatekeeper verdict · tag · GitHub release · verify the *published*
+# bytes · Homebrew cask. Stops at the first failure.
+#
+# Not done here: the update feed. Installed copies learn of the release from
+# https://pwestudio.site/updates/aibar.xml, which the tools site builds from the three values
+# this script prints at the end (07 TOOLS/AUTO-UPDATE.md §3).
 #
 # RUN THIS ON THE RELEASE MACHINE — the Developer ID private key is not on the dev Mac, and
 # preflight refuses to start without it rather than letting you find out after the build.
@@ -130,16 +134,20 @@ git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && {
   echo "✗ tag v$VERSION already exists"; exit 1; }
 echo "✓ v$VERSION is unused"
 
-echo
-# The other apps carry a copy of UpdateCheck — three repositories, three build systems, nowhere
-# shared to put it. This is the one thing that duplication actually costs: nobody being told when
-# a fix reaches one copy and not the others. Skipped quietly when the file is not beside this app,
-# so a lone clone can still cut a release.
-if [[ -x ../check-shared-sources.py ]]; then
-  echo "== shared sources =========================================="
-  ../check-shared-sources.py || exit 1
-fi
+# The key that signs updates. Checked here, because finding out after notarising costs ten
+# minutes: sign_update needs the private key in this Mac's login keychain under the account
+# pwe-tools (07 TOOLS/AUTO-UPDATE.md §1), and its public half must be the one in the app.
+[[ -f ../sparkle-deps.sh ]] || { echo "✗ ../sparkle-deps.sh not found — releases need Sparkle's sign_update"; exit 1; }
+SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle"; exit 1; }
+export PWE_SPARKLE_DIR="$SPARKLE_DIR"
+PROBE=$(mktemp); SCRATCH+=("$PROBE")
+echo probe > "$PROBE"
+PROBE_SIG=$("$SPARKLE_DIR/bin/sign_update" --account pwe-tools -p "$PROBE" 2>/dev/null) \
+  && "$SPARKLE_DIR/bin/sign_update" --verify "$PROBE" "$PROBE_SIG" --account pwe-tools >/dev/null 2>&1 \
+  || { echo "✗ cannot sign with the update key (login keychain, account pwe-tools)"; exit 1; }
+echo "✓ update signing key: account pwe-tools"
 
+echo
 echo "── tests ─────────────────────────────────────────────────"
 # Never a release off an unproven tree. The forecast engine and the credential rotation both
 # have regression tests that fail if their invariants are broken; that is the whole point.
@@ -191,17 +199,29 @@ echo "✓ ticket stapled to the app"
 
 echo
 echo "── ship-content check ────────────────────────────────────"
-# What is inside the app, which Gatekeeper does not ask (07 TOOLS/ship-check.sh). The two allowed
-# strings are where it looks for the Claude and Codex CLIs and Devin's credentials; registered in
-# the pwe-release skill's references/apps.md.
+# What is inside the app, which Gatekeeper does not ask (07 TOOLS/ship-check.sh): four Mach-O
+# from 1.7.0, the app's and Sparkle's three. What it may contain is in scripts/ship-check.profile,
+# registered in the pwe-release skill's references/apps.md.
 [[ -x ../ship-check.sh ]] || { echo "✗ ../ship-check.sh not found — it gates the release"; exit 1; }
-SHIP=$(../ship-check.sh "$MOUNT/PWE AI Bar.app" --source Sources \
-         --allow '\.local/bin/(claude|codex)' --allow '\.local/share/devin/credentials\.toml') \
+SHIP=$(../ship-check.sh "$MOUNT/PWE AI Bar.app" --profile scripts/ship-check.profile --source Sources) \
   || { echo "$SHIP"; echo "✗ stopping before publishing"; exit 1; }
 echo "$SHIP"
 SHIP_SUMMARY=$(grep -E '^(ship-check |  (signing|linking|strings|bytes):)' <<<"$SHIP")
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
+
+echo
+echo "── update signature ──────────────────────────────────────"
+# package.sh signed the stapled image for Sparkle and left the values beside it. Verified here
+# against the file about to be published: a feed carrying a signature for other bytes makes every
+# installed copy refuse the update, silently.
+[[ -f dist/SPARKLE.txt ]] || { echo "✗ dist/SPARKLE.txt missing — package.sh did not sign the image for Sparkle"; exit 1; }
+SPARKLE_VALUES="$(cat dist/SPARKLE.txt)"
+ED_SIG="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$SPARKLE_VALUES")"
+"$SPARKLE_DIR/bin/sign_update" --verify "$DMG" "$ED_SIG" --account pwe-tools >/dev/null 2>&1 \
+  || { echo "✗ the Sparkle signature does not verify against $DMG"; exit 1; }
+echo "✓ Sparkle signature verifies against the image"
+echo "$SPARKLE_VALUES" | sed 's/^/  /'
 
 echo
 echo "── publish ───────────────────────────────────────────────"
@@ -266,3 +286,12 @@ echo "  brew install --cask kenshinice-ai/tap/pwe-ai-bar"
 echo
 echo "Not done by this script — the site is a separate repo:"
 echo "  cd '../PWE Loan Bar' && ./site/deploy.sh"
+echo
+echo "Installed copies update from the site's feed, not from here. Give the tools-site session"
+echo "these values for updates/aibar.xml (07 TOOLS/AUTO-UPDATE.md §3); until the feed is"
+echo "deployed, nobody is offered $VERSION:"
+echo "$SPARKLE_VALUES" | sed 's/^/  /'
+echo "  sha256=\"$SHA\""
+echo "It also needs two sentences of release notes, notes_en and notes_cn: Sparkle's window, the"
+echo "reminder in 1.6.x copies and the product page all show them."
+echo "The feed is checked against the image on this GitHub release: do not replace that file."

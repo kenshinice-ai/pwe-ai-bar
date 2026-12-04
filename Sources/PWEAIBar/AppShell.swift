@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var trophyWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private let store = Store()
-    private let updates = UpdateCheck()
+    private let updates = Updater.shared
     private var appearanceObserver: NSKeyValueObservation?
     private var outsideMonitor: Any?
     private var prefsWatch: AnyCancellable?
@@ -40,9 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // After the interface is up, never before it: an update check is a convenience, and a
         // convenience must not be on the path between launching and seeing a number.
-        Task { [weak self] in
-            await self?.updates.checkIfDue(enabled: Prefs.shared.updateChecks)
-        }
+        updates.start(consent: Prefs.shared.updateChecks)
 
         // `.old`/`.new`, and only when the name actually changed. Without that this is a loop:
         // `redraw` assigns `button.image`, assigning it makes AppKit re-resolve the button's
@@ -232,6 +230,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         trophy.target = self
         let settings = menu.addItem(withTitle: L("menu.settings", "Settings…"), action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
+        if updates.isRunning {
+            // Asking by hand is its own consent for one check, whatever the switch says. A
+            // version a scheduled check already found takes the item's place.
+            let title = updates.pending.map { String(format: L("menu.updateTo", "Update to %@…"), $0) }
+                ?? L("menu.checkForUpdates", "Check for Updates…")
+            let check = menu.addItem(withTitle: title, action: #selector(checkForUpdates), keyEquivalent: "")
+            check.target = self
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: L("menu.quitNamed", "Quit PWE AI Bar"),
                      action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -241,6 +247,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func refreshNow() { store.refresh(forceClaude: true, asked: true) }
+
+    @objc private func checkForUpdates() { updates.checkNow() }
 
     // MARK: Windows
 

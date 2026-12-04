@@ -159,7 +159,8 @@ final class Prefs: ObservableObject {
     }
     private var syncingLoginItem = false
 
-    /// Whether the app may ask the site if there is a newer version. Three states, not two:
+    /// Whether the app may check for a newer version by itself, and from 1.7.0 install it
+    /// (`Updater` hands this answer to Sparkle). Three states, not two:
     /// `nil` means nobody has been asked yet, which is what the panel's one-line question reads
     /// to decide whether to appear. Storing "off" and "not asked yet" as the same `false` would
     /// either ask forever or never ask at all.

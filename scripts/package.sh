@@ -14,16 +14,19 @@ cd "$(dirname "$0")/.."
 
 APP_NAME="PWE AI Bar"
 TEAM_ID="2SQV3H5MH9"
-VERSION="$(cat VERSION)"
-DIST="dist"
+# PWEBAR_VERSION, PWEBAR_DIST and PWEBAR_WORK are for scripts/update-test.sh, which packages a
+# test build under another bundle ID without touching dist/ or a release's folders.
+VERSION="${PWEBAR_VERSION:-$(cat VERSION)}"
+DIST="${PWEBAR_DIST:-dist}"
 
 # Everything that carries a signature is assembled outside the repository. iCloud Drive's file
 # provider keeps re-attaching com.apple.FinderInfo to anything it manages, and codesign refuses
 # to sign or verify a bundle carrying it — strip-then-sign is a race you lose intermittently.
 # Only the finished disk image comes back into dist/.
-WORK="${TMPDIR:-/tmp}/pweaibar-release"
-BUILT="${TMPDIR:-/tmp}/pweaibar-build/$APP_NAME.app"
+WORK="${PWEBAR_WORK:-${TMPDIR:-/tmp}/pweaibar-release}"
+BUILT="${PWEBAR_WORK:-${TMPDIR:-/tmp}/pweaibar-build}/$APP_NAME.app"
 STAGE="$WORK/stage"
+mkdir -p "$WORK"
 # The compiler's scratch directory has to be outside the repository for the same reason (2026-09-16,
 # Swift 6.4): the build now signs the resource bundle as it produces it, and codesign refuses a
 # bundle carrying the com.apple.FinderInfo the file provider keeps re-attaching. With `.build` in
@@ -59,12 +62,12 @@ mkdir -p "$DIST"
 # Homebrew cask would then need a percent-encoded url. The volume name keeps the spaces.
 DMG="$DIST/${APP_NAME// /-}-$VERSION.dmg"
 
+# An image without the updater would leave every copy installed from it on that version for good.
+[[ -d "$APP/Contents/Frameworks/Sparkle.framework" ]] \
+  || { echo "✗ the app was built without Sparkle (07 TOOLS/sparkle-deps.sh) — not packaging it"; exit 1; }
+
 echo "▸ Signing…"
-if [[ "$IDENTITY" == "-" ]]; then
-  codesign --force --deep --sign - "$APP"
-else
-  codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" "$APP"
-fi
+./scripts/sign-app.sh "$APP" "$IDENTITY" --release
 codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | sed 's/^/    /'
 
 # Staple, waiting for the ticket if Apple has not published it yet. Right after "Accepted" the
@@ -170,3 +173,23 @@ cp "$IMAGE" "$DMG"
 rm -f "$IMAGE"
 echo "▸ Done: $DMG"
 echo "    $(du -h "$DMG" | cut -f1)   sha256 $(shasum -a 256 "$DMG" | cut -c1-16)…"
+
+# Sparkle's signature over the finished image (07 TOOLS/AUTO-UPDATE.md §2 step 7): after the
+# staple, because stapling changes the bytes. The private key stays in the login keychain under
+# the account pwe-tools; without --account, sign_update would use another key and installed
+# copies would refuse the update. The tools site puts these values in updates/aibar.xml.
+if [[ "$NOTARIZE" == "1" ]]; then
+  echo "▸ Signing the image for Sparkle…"
+  TOOLS="$(cd "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../.." 2>/dev/null && pwd || true)"
+  [[ -f "$TOOLS/sparkle-deps.sh" ]] || TOOLS=".."
+  SIGN_UPDATE="${PWE_SPARKLE_DIR:-$(zsh "$TOOLS/sparkle-deps.sh")}/bin/sign_update"
+  SPARKLE_SIG="$("$SIGN_UPDATE" --account pwe-tools "$DMG")" \
+    || { echo "✗ sign_update failed — the site cannot offer this image as an update"; exit 1; }
+  [[ "$SPARKLE_SIG" == *'sparkle:edSignature="'*'" length="'* ]] \
+    || { echo "✗ sign_update printed no signature: $SPARKLE_SIG"; exit 1; }
+  BUILD="$(defaults read "$APP/Contents/Info" CFBundleVersion)"
+  echo "    $SPARKLE_SIG"
+  echo "    CFBundleVersion $BUILD"
+  # Kept beside the image for release.sh and for whoever writes the feed.
+  printf '%s\nbuild="%s"\n' "$SPARKLE_SIG" "$BUILD" > "$DIST/SPARKLE.txt"
+fi

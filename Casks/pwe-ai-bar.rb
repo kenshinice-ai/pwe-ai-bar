@@ -14,6 +14,9 @@ cask "pwe-ai-bar" do
   desc "Menu-bar quota meter and sentinel for AI coding tools"
   homepage "https://github.com/kenshinice-ai/pwe-ai-bar"
 
+  # From 1.7.0 the app updates itself with Sparkle. Without this, `brew upgrade` and the app's
+  # own update overwrite each other and brew's record of the version goes stale.
+  auto_updates true
   depends_on macos: :ventura
   depends_on arch: :arm64
 
