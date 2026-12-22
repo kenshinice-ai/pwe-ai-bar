@@ -3,8 +3,14 @@ name: CI
 # The same gates release.sh runs locally, on every push: the string tables are complete, the app
 # builds, and the tests pass. Until this existed the only machine that ever ran them was the one
 # cutting the release, so a change could sit broken on a branch until release day.
+#
+# Branches only: a release pushes the same commit to main and as a tag, and the tag's run was a second
+# Mac doing the same work. Nor for documents, which no step here reads. Hosted Macs run short: on
+# 2026-12-22 two runs waited 15 minutes for one, got none, and were reported as cancelled jobs.
 on:
   push:
+    branches: ["**"]
+    paths-ignore: ["docs/**", "*.md"]
   pull_request:
 
 concurrency:
