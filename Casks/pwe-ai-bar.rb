@@ -6,8 +6,8 @@
 # this file should not be edited by hand for a release.
 
 cask "pwe-ai-bar" do
-  version "1.7.0"
-  sha256 "ad44e92dc3d7541b3e0ac5ef324c0fc9a41dd4eb7bfc013299d49ebc4d6b3a8b"
+  version "1.7.1"
+  sha256 "a99e90ff75691f31a0f20e30b04d35a7d2b3b1f855519bc559c2fb9ea357ae2b"
 
   url "https://github.com/kenshinice-ai/pwe-ai-bar/releases/download/v#{version}/PWE-AI-Bar-#{version}.dmg"
   name "PWE AI Bar"
