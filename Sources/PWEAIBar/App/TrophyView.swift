@@ -95,7 +95,7 @@ struct TrophyView: View {
                                     amount(sub.monthly, sub.currency)))
                             .font(Theme.sans(12, 500)).foregroundStyle(Theme.hex(Theme.textDark))
                         Text(String(format: L("trophy.sameSpan", "%@ over the same span"),
-                                    amount(sub.monthly * Double(max(t.days, 1)) / 30, sub.currency)))
+                                    amount(sub.monthly * Double(max(t.planDays, 1)) / 30, sub.currency)))
                             .font(Theme.figures(12)).foregroundStyle(Theme.hex(Theme.textDark2))
                     }
                 }
@@ -112,14 +112,18 @@ struct TrophyView: View {
     }
 
     /// Both amounts on one scale. The subscription bar is deliberately allowed to be a hairline.
+    ///
+    /// The cost bar is the part the plan paid for, so the two bars show the same ratio as the
+    /// figure under them; when Codex made up some of the headline, the legend says it is left out.
     private var comparison: some View {
         let sub = t.subscriptionMonthly.map { _ in t.subscriptionUSD } ?? 0
-        let top = max(t.equivalentUSD, sub, 0.01)
+        let cost = t.subscriptionMonthly == nil ? t.equivalentUSD : t.planUSD
+        let top = max(cost, sub, 0.01)
         return VStack(alignment: .leading, spacing: 5) {
             GeometryReader { g in
                 VStack(alignment: .leading, spacing: 5) {
                     Capsule().fill(Theme.hex(Theme.amber))
-                        .frame(width: g.size.width * t.equivalentUSD / top, height: 12)
+                        .frame(width: g.size.width * cost / top, height: 12)
                     Capsule().fill(Theme.hex(Theme.textDark).opacity(0.55))
                         // A floor of one point: at this ratio the honest width rounds to nothing,
                         // and a bar that is not drawn at all reads as missing data rather than as
@@ -129,7 +133,12 @@ struct TrophyView: View {
             }
             .frame(height: 29)
             if t.subscriptionMonthly != nil {
-                Text(L("trophy.barLegend", "Same scale: cost above, subscription below"))
+                Text(t.equivalentUSD - t.planUSD >= 0.01
+                     ? String(format: L("trophy.barLegendPlan",
+                                        "Same scale: Claude's %@ above, subscription below. Return leaves out Codex"),
+                              money(t.planUSD))
+                     : L("trophy.barLegend", "Same scale: cost above, subscription below"))
+                    .fixedSize(horizontal: false, vertical: true)
                     .font(Theme.sans(10.5)).foregroundStyle(Theme.hex(Theme.textDark2))
             }
         }
@@ -288,15 +297,26 @@ struct TrophyView: View {
                       money(previous), signed)
     }
 
+    /// The space between two days' bars. A fixed three points used up the whole row at about 140
+    /// days, so the chart of anyone who had used the app since summer was blank. It gives way
+    /// before the bars do: never more than 30 % of a day's share of the width.
+    static func dayGap(count: Int, width: CGFloat) -> CGFloat {
+        count > 0 ? min(3, width / CGFloat(count) * 0.3) : 3
+    }
+
     private var byDay: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
             Text(L("trophy.byDay", "By day").uppercased()).brandLabel().foregroundStyle(Theme.text2)
             let peak = max(t.byDay.map(\.usd).max() ?? 1, 0.01)
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(t.byDay.enumerated()), id: \.offset) { _, d in
-                    RoundedRectangle(cornerRadius: 2).fill(Theme.accent.opacity(0.85))
-                        .frame(height: max(2, 48 * d.usd / peak))
+            GeometryReader { g in
+                let gap = Self.dayGap(count: t.byDay.count, width: g.size.width)
+                HStack(alignment: .bottom, spacing: gap) {
+                    ForEach(Array(t.byDay.enumerated()), id: \.offset) { _, d in
+                        RoundedRectangle(cornerRadius: min(2, gap)).fill(Theme.accent.opacity(0.85))
+                            .frame(height: max(2, 48 * d.usd / peak))
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
             .frame(height: 48)
             if let first = t.byDay.first?.day, let last = t.byDay.last?.day {

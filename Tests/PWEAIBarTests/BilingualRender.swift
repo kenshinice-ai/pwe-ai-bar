@@ -45,6 +45,10 @@ final class BilingualRenderTests: XCTestCase {
                 try shoot(AnyView(panel), width: Theme.panelWidth, dark: dark,
                           to: out.appendingPathComponent("panel-\(lang.rawValue)-\(dark ? "dark" : "light").png"))
             }
+            // The strip's second question, which only shows once the first has an answer.
+            prefs.updateChecks = true
+            try shoot(AnyView(panel), width: Theme.panelWidth, dark: true,
+                      to: out.appendingPathComponent("panel-\(lang.rawValue)-login.png"))
             // Two states: as the window opens (Display and Alerts open, the rest collapsed), and
             // everything open. The first is what a reader sees; the second is the height check.
             for (state, open) in [("default", nil), ("expanded", true)] as [(String, Bool?)] {
@@ -59,7 +63,7 @@ final class BilingualRenderTests: XCTestCase {
             // a model the price table does not carry.
             var t = Trophy()
             t.days = 39; t.turns = 68_967
-            t.equivalentUSD = 20_673; t.subscriptionUSD = 130
+            t.equivalentUSD = 20_673; t.subscriptionUSD = 130; t.planUSD = 19_400; t.planDays = 39
             t.range = .all
             t.subscriptionMonthly = Subscription(plan: "max_5x", display: "Max 5×",
                                                  currency: "USD", monthly: 100, monthlyUSD: 100)

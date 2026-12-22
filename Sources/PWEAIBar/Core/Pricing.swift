@@ -5,16 +5,19 @@ import Foundation
 /// one in Application Support) rather than shipping a new build.
 ///
 /// Cache write and cache read are expressed as multiples of the input rate, which is how the
-/// price list itself is structured — 1.25× for a five-minute write, 0.1× for a read. Two places
-/// where that shorthand is not the whole truth, both recorded in the file rather than here:
-/// Fable 5.1 and Mythos 5.1 read cache at 0.025×, and a one-hour cache write is 2× rather than
-/// 1.25×. Transcripts do not say which write duration was used, so every write is priced as the
-/// five-minute one; that under-counts an hour-cached session and is stated rather than hidden.
+/// price list itself is structured — 1.25× for a five-minute write, 2× for a one-hour write, 0.1×
+/// for a read. The exceptions (the 5.x models that read cache for less) are in the file.
+///
+/// Every write used to be priced as the five-minute one, on the grounds that transcripts do not
+/// say which it was. They do: `usage.cache_creation` splits it, on all 182,544 messages checked on
+/// 2026-12-22, and 88 % of what they wrote was the one-hour kind — a seventh of the total missing.
 struct Pricing: Codable {
     struct Rate: Codable {
         var input: Double
         var output: Double
         var cacheWriteMultiple: Double = 1.25
+        /// The one-hour write. Twice the input rate on every Claude model, so no row spells it out.
+        var cacheWriteHourMultiple: Double = 2
         var cacheReadMultiple: Double = 0.10
         /// Where this particular rate came from, when it is not the file's own `_source`.
         ///
@@ -35,6 +38,7 @@ struct Pricing: Codable {
             input = try c.decode(Double.self, forKey: .input)
             output = try c.decode(Double.self, forKey: .output)
             cacheWriteMultiple = try c.decodeIfPresent(Double.self, forKey: .cacheWriteMultiple) ?? 1.25
+            cacheWriteHourMultiple = try c.decodeIfPresent(Double.self, forKey: .cacheWriteHourMultiple) ?? 2
             cacheReadMultiple = try c.decodeIfPresent(Double.self, forKey: .cacheReadMultiple) ?? 0.10
             source = try c.decodeIfPresent(String.self, forKey: .source)
         }
@@ -75,11 +79,14 @@ struct Pricing: Codable {
     /// likely to be in a transcript rather than mirroring the whole table twice.
     static let fallback = Pricing(
         models: [
+            "claude-opus-5-6":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05),
             "claude-opus-5-5":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05),
             "claude-opus-5":     .init(input: 5,  output: 25),
             "claude-opus-4-8":   .init(input: 5,  output: 25),
+            "claude-fable-5-2":  .init(input: 8,  output: 40, cacheReadMultiple: 0.025),
             "claude-fable-5":    .init(input: 10, output: 50),
             "claude-fable-5-1":  .init(input: 10, output: 50, cacheReadMultiple: 0.025),
+            "claude-sonnet-5-6": .init(input: 2,  output: 10, cacheReadMultiple: 0.05),
             "claude-sonnet-5":   .init(input: 2,  output: 10),
             "claude-haiku-4-5":  .init(input: 1,  output: 5),
         ],
@@ -122,7 +129,10 @@ struct Pricing: Codable {
         let plan = planKey.flatMap { subscriptions?.plans[$0] }
         let display = plan?.display ?? planKey ?? L("pricing.subscription", "Subscription")
         let shown = override ?? plan?.amount(currency)
-        let usd = overrideUSD ?? plan?.USD ?? (currency == "USD" ? shown : nil)
+        // In USD the two are one amount. The reader's own USD figure used to change what the page
+        // showed and leave the multiple on the table's price; and a USD figure typed earlier, while
+        // the setting was on AUD, has no field on screen to be corrected in, so it is not used.
+        let usd = currency == "USD" ? shown : (overrideUSD ?? plan?.USD)
         guard let shown, let usd, shown > 0, usd > 0 else { return nil }
         return Subscription(plan: planKey ?? "", display: display,
                             currency: currency, monthly: shown, monthlyUSD: usd)
@@ -181,11 +191,15 @@ struct Pricing: Codable {
 
     /// What one turn would have cost at list price. Unknown models cost nothing rather than
     /// guessing — a wrong number in the trophy is worse than a missing one.
-    func cost(model: String, input: Int, output: Int, cacheWrite: Int, cacheRead: Int) -> Double {
+    ///
+    /// `cacheWriteHour` is the part of `cacheWrite` that was written for an hour.
+    func cost(model: String, input: Int, output: Int, cacheWrite: Int, cacheRead: Int,
+              cacheWriteHour: Int = 0) -> Double {
         guard let r = models[model] ?? models[canonical(model)] else { return 0 }
         return (Double(input) * r.input
               + Double(output) * r.output
-              + Double(cacheWrite) * r.input * r.cacheWriteMultiple
+              + Double(cacheWrite - cacheWriteHour) * r.input * r.cacheWriteMultiple
+              + Double(cacheWriteHour) * r.input * r.cacheWriteHourMultiple
               + Double(cacheRead) * r.input * r.cacheReadMultiple) / 1_000_000
     }
 }

@@ -41,6 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // After the interface is up, never before it: an update check is a convenience, and a
         // convenience must not be on the path between launching and seeing a number.
         updates.start(consent: Prefs.shared.updateChecks)
+        // Already a login item — preferences reset, or added by hand — is an answer too.
+        if Prefs.shared.loginItemUnasked { Prefs.shared.syncLoginItem() }
 
         // `.old`/`.new`, and only when the name actually changed. Without that this is a loop:
         // `redraw` assigns `button.image`, assigning it makes AppKit re-resolve the button's

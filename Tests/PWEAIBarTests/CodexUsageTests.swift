@@ -9,8 +9,7 @@ import XCTest
 /// this was written on.
 final class CodexUsageTests: XCTestCase {
 
-    /// The table the app actually ships, which is Anthropic's catalogue and carries no OpenAI
-    /// rates at all — the fact the last test here is about.
+    /// The table the app actually ships.
     private func pricing() throws -> Pricing { Pricing.load() }
 
     private func rollout(_ space: TestSpace, _ lines: [String]) throws -> URL {

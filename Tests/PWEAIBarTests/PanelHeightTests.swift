@@ -55,7 +55,7 @@ final class PanelHeightTests: XCTestCase {
         let byHour: [(hour: Date, usd: Double)] = (0..<24).map { (i: Int) -> (Date, Double) in
             (at.addingTimeInterval(Double(i - 23) * 3600), Double((i * 7) % 13) * 12.5)
         }
-        snap.trophy = Trophy(days: 38, turns: 12_345, equivalentUSD: 20_255, subscriptionUSD: 25.32,
+        snap.trophy = Trophy(days: 38, turns: 12_345, equivalentUSD: 20_255, subscriptionUSD: 25.32, planUSD: 20_255,
                              byHour: byHour)
         store.injectForTesting(snap)
 

@@ -159,6 +159,25 @@ final class Prefs: ObservableObject {
     }
     private var syncingLoginItem = false
 
+    /// Whether nobody has said yes or no to launching at login yet, which is what the panel's
+    /// one-line question reads. The stored key is the answer: the switch in Settings writes it
+    /// too, so a person who has been there is not asked again.
+    var loginItemUnasked: Bool { d.object(forKey: "launchAtLogin") == nil }
+
+    func acceptLoginItem() {
+        launchAtLogin = true
+        // Registering can fail, or wait for approval. Either is finished in System Settings, and a
+        // yes that did nothing would only be noticed after the next restart.
+        if #available(macOS 13.0, *), SMAppService.mainApp.status != .enabled {
+            SMAppService.openSystemSettingsLoginItems()
+        }
+    }
+
+    func declineLoginItem() {
+        objectWillChange.send()
+        d.set(false, forKey: "launchAtLogin")
+    }
+
     /// Whether the app may check for a newer version by itself, and from 1.7.0 install it
     /// (`Updater` hands this answer to Sparkle). Three states, not two:
     /// `nil` means nobody has been asked yet, which is what the panel's one-line question reads

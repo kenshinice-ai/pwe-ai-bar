@@ -129,7 +129,7 @@
 "settings.token.clear" = "清除";
 "settings.token.save" = "保存";
 "settings.token.stored" = "令牌保存在本 app 的钥匙串中，仍可能失效或被撤销。可直接粘贴新令牌更换，或清空输入后点「清除」。";
-"settings.tracking.note" = "关掉的不会被查询。「菜单栏」决定查询到的哪几家能在上面占个位置 —— 八家一起挤，栏位先用完的永远不是你的兴趣。";
+"settings.tracking.note" = "关掉的不会被查询，本地日志也不读。「菜单栏」决定查询到的哪几家能在上面占个位置 —— 八家一起挤，栏位先用完的永远不是你的兴趣。";
 "settings.sessionEvents" = "会话事件";
 "settings.hooks.install" = "安装";
 "settings.hooks.reinstall" = "重新安装";
@@ -177,6 +177,7 @@
 "trophy.planPerMonth" = "%@ · %@/月";
 "trophy.sameSpan" = "同期 %@";
 "trophy.needPrice" = "设置里填上你的订阅价格，才能算回本";
+"trophy.barLegendPlan" = "同一比例：上为 Claude 的 %@，下为订阅。回本不计 Codex";
 "trophy.barLegend" = "同一比例：上为成本，下为订阅";
 "trophy.byModel" = "按模型";
 "trophy.turns" = "%@ 次";
@@ -298,6 +299,7 @@
 "settings.quit" = "退出";
 "settings.tools" = "工具";
 /* Updates — the one thing this app asks another server about itself. */
+"panel.login.ask" = "开机时自动启动？重启后提醒不会断";
 "panel.update.ask" = "有新版本时自动安装?";
 "panel.update.yes" = "好";
 "panel.update.no" = "不用";

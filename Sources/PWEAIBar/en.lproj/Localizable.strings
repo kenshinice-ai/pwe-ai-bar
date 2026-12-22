@@ -153,6 +153,7 @@
 "panel.footerTrophy" = "%d d · %@ equivalent ›";
 "panel.goLook" = "Take a look ›";
 "panel.last24h" = "Last 24 hours";
+"panel.login.ask" = "Launch at login, so alerts survive a restart?";
 "panel.prepaid" = "Prepaid balance %@";
 "panel.prepaid.lapse" = "%@ of promotional credit expires %@";
 "panel.readNever" = "no successful read yet";
@@ -269,7 +270,7 @@
 "settings.token.stored" = "The token is kept in this app's keychain and can still expire or be revoked. Paste a new one to replace it, or clear the field and press Clear.";
 "settings.token.verifying" = "Verifying…";
 "settings.tools" = "Tools";
-"settings.tracking.note" = "Switched off is never queried. Menu bar decides which of the ones you do query get a place up there — with eight of them the bar runs out of room long before you run out of interest.";
+"settings.tracking.note" = "Switched off is never queried, and its logs are not read. Menu bar decides which of the ones you do query get a place up there — with eight of them the bar runs out of room long before you run out of interest.";
 "settings.updates" = "Updates";
 "settings.updates.auto" = "Install new versions automatically";
 "settings.updates.available" = "Version %@";
@@ -294,6 +295,7 @@
 "tokens.output" = "Output";
 "tokens.roundTrips" = "Round trips";
 "trophy.barLegend" = "Same scale: cost above, subscription below";
+"trophy.barLegendPlan" = "Same scale: Claude's %@ above, subscription below. Return leaves out Codex";
 "trophy.byDay" = "By day";
 "trophy.byModel" = "By model";
 "trophy.byProject" = "By project";

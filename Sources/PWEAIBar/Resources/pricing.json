@@ -1,7 +1,7 @@
 {
   "_source": "https://platform.claude.com/docs/en/about-claude/pricing",
-  "_checked": "2026-12-04",
-  "_note": "每 100 万 token 的目录价。cacheWriteMultiple 是 5 分钟缓存写(1.25×);1 小时写是 2×,但 transcript 里分不出是哪一种,所以按 5 分钟计。cacheReadMultiple 通常 0.1×,Fable 5.1/5.2 与 Mythos 5.1/5.2 是 0.025×,Opus 5.5 与 Sonnet 5.5 是 0.05×。Haiku 5.5 分两档:提示不超过 10 万 token 是 $0.10/$0.50,超过是 $0.50/$2.50;表里按低档计,和下面的长上下文一样，会少算而不是多算(2026-12-04 核对)。日志里带日期的快照 id(如 claude-haiku-4-5-20251001)由 Pricing.canonical 归到表里的别名，不需要逐个列出。\nOpenAI 的是 gpt-6.2-astra / gpt-6.2-sol / gpt-6.1-sol / gpt-6-astra / gpt-5.6-sol / gpt-5.6-luna / gpt-5.3-codex(2026-12-04 核对;gpt-5.6-sol 由 $4/$20 调到 $5/$30;6.1/6.2 的缓存读是 0.05×),取 Standard 的短上下文档;超过 27.2 万 token 的输入走长上下文档(约两倍),rollout 日志里分不出来,所以按短档计 —— 和上面的缓存写一样,是会少算而不是多算。GPT-5.6 起缓存写同样是 1.25×、缓存读 0.1×,与 Rate 的默认值一致。\ncodex-auto-review 故意没有价格:它不是 OpenAI 公布的模型名(openai/codex#20981 就是在问这件事),第三方目录给出的数字互相矛盾。宁可让它按 0 计并在界面上说明,也不填一个编来的数。",
+  "_checked": "2026-12-22",
+  "_note": "每 100 万 token 的目录价。cacheWriteMultiple 是 5 分钟缓存写（1.25×）；1 小时写是 2×（cacheWriteHourMultiple，各行都一样，所以不逐行写），日志的 usage.cache_creation 分得出是哪一种。cacheReadMultiple 通常 0.1×，Fable 5.1/5.2 与 Mythos 5.1/5.2 是 0.025×，Opus 5.5/5.6 与 Sonnet 5.5/5.6 是 0.05×。Haiku 5.5 分两档：提示不超过 10 万 token 是 $0.10/$0.50，超过是 $0.50/$2.50；表里按低档计，会少算而不是多算。Fast mode 是两倍价，也没有算进来（2026-12-22 查过的 18 万条消息里一条都没有）。日志里带日期的快照 id（如 claude-haiku-4-5-20251001）由 Pricing.canonical 归到表里的别名，不需要逐个列出。\nOpenAI 的取 Standard 的短上下文档；输入超过 27.2 万 token 走长上下文档（约两倍），按短档计，会少算而不是多算。缓存写取 30 分钟档（1.25×），12 小时档是 2.5×，日志里分不出来。6.1 起的 sol、terra 与 6.2 起的 astra 缓存读是 0.05×，其余 0.1×。\ncodex-auto-review 故意没有价格：它不是 OpenAI 公布的模型名（openai/codex#20981 就是在问这件事），第三方目录给出的数字互相矛盾。宁可让它按 0 计并在界面上说明，也不填一个编来的数。",
   "models": {
     "claude-fable-5-2": {
       "input": 8,
@@ -38,6 +38,12 @@
       "output": 50,
       "cacheWriteMultiple": 1.25,
       "cacheReadMultiple": 0.1
+    },
+    "claude-opus-5-6": {
+      "input": 4,
+      "output": 20,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.05
     },
     "claude-opus-5-5": {
       "input": 4,
@@ -87,6 +93,12 @@
       "cacheWriteMultiple": 1.25,
       "cacheReadMultiple": 0.1
     },
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "output": 10,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.05
+    },
     "claude-sonnet-5-5": {
       "input": 2,
       "output": 10,
@@ -135,6 +147,13 @@
       "cacheWriteMultiple": 1.25,
       "cacheReadMultiple": 0.1
     },
+    "gpt-6.3-astra": {
+      "input": 8,
+      "output": 40,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.05,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
     "gpt-6.2-astra": {
       "input": 8,
       "output": 40,
@@ -156,14 +175,42 @@
       "cacheReadMultiple": 0.05,
       "source": "https://developers.openai.com/api/docs/pricing"
     },
+    "gpt-6.1-terra": {
+      "input": 1,
+      "output": 5,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.05,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
     "gpt-6-astra": {
       "input": 10,
       "output": 50,
       "source": "https://developers.openai.com/api/docs/pricing"
     },
+    "gpt-6-sol": {
+      "input": 2,
+      "output": 10,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.1,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    "gpt-6-luna": {
+      "input": 0.1,
+      "output": 0.5,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.1,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
     "gpt-5.6-sol": {
       "input": 5,
       "output": 30,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    "gpt-5.6-terra": {
+      "input": 2,
+      "output": 12,
+      "cacheWriteMultiple": 1.25,
+      "cacheReadMultiple": 0.1,
       "source": "https://developers.openai.com/api/docs/pricing"
     },
     "gpt-5.6-luna": {

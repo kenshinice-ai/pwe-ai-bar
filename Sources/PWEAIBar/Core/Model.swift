@@ -404,6 +404,11 @@ struct Trophy {
     var turns: Int = 0
     var equivalentUSD: Double = 0
     var subscriptionUSD: Double = 0
+    /// The part of `equivalentUSD` the subscription paid for, and the days it was used on. The
+    /// price on file is the Claude plan's; Codex is paid for separately, so counting its turns
+    /// against that price made the return look better than it was.
+    var planUSD: Double = 0
+    var planDays: Int = 0
     var byModel: [(model: String, turns: Int, usd: Double)] = []
     var byDay: [(day: String, usd: Double)] = []
     /// The last 24 hours, one bucket an hour, oldest first. Comes from the transcripts
@@ -423,5 +428,5 @@ struct Trophy {
     /// cost and *no multiple* — a ratio against a price nobody confirmed is worse than none.
     var subscriptionMonthly: Subscription?
 
-    var multiple: Double { subscriptionUSD > 0 ? equivalentUSD / subscriptionUSD : 0 }
+    var multiple: Double { subscriptionUSD > 0 ? planUSD / subscriptionUSD : 0 }
 }

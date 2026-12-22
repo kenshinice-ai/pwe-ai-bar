@@ -191,7 +191,8 @@ Better said here than discovered later.
   and are picked by the plan tier in your credential; **settings can override them, in USD or
   AUD**. When the tier cannot be determined the page shows the equivalent cost and **no return
   multiple** — a ratio built on a price nobody confirmed reads exactly as confidently as a correct
-  one.
+  one. The return counts Claude's share only: Codex is paid for separately, so its turns are in the
+  equivalent cost and not in the multiple.
 
 ---
 

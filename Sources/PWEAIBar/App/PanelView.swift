@@ -80,9 +80,9 @@ struct PanelView: View {
             header.measuring(ChromeHeight.self)
             // Above the fold and outside the scroller, because both things it can say are
             // things you would otherwise never find out.
-            if showsUpdateStrip {
+            if showsStrip {
                 rule
-                updateStrip.measuring(ChromeHeight.self)
+                topStrip.measuring(ChromeHeight.self)
             }
             rule
             scroller
@@ -178,19 +178,23 @@ struct PanelView: View {
         .padding(.horizontal, Theme.s3).padding(.vertical, 11)
     }
 
-    // MARK: Updates
+    // MARK: The strip
 
-    /// One strip with two jobs, and it is nil the rest of the time.
+    /// One strip, one thing at a time, and it is nil the rest of the time.
     ///
     /// Before anyone has been asked, it asks: one line, in the place already being looked at,
     /// rather than a dialog on launch. The question says what a yes means, because from 1.7.0 a
     /// yes installs. After that it only reappears when a scheduled check found a version that
     /// did not install by itself, and it says so with a button: Sparkle's window does the rest.
-    private var showsUpdateStrip: Bool {
-        updates.pending != nil || prefs.updateChecks == nil
+    ///
+    /// Launching at login is asked the same way, once, after the first question is answered. It
+    /// was only ever a switch in Settings, off: after a restart the app stayed closed, and an app
+    /// whose job is to warn you cannot warn you that it is not running.
+    private var showsStrip: Bool {
+        updates.pending != nil || prefs.updateChecks == nil || prefs.loginItemUnasked
     }
 
-    @ViewBuilder private var updateStrip: some View {
+    @ViewBuilder private var topStrip: some View {
         if let version = updates.pending {
             // One key with a placeholder, not two around a number: 「1.2.0 版已发布」 puts the
             // version where English puts the word "Version", so a concatenated sentence can only
@@ -205,6 +209,10 @@ struct PanelView: View {
                       updates.setAutomatic(true)
                   }),
                   secondary: (L("panel.update.no", "No"), { prefs.updateChecks = false }))
+        } else if prefs.loginItemUnasked {
+            strip(L("panel.login.ask", "Launch at login, so alerts survive a restart?"),
+                  primary: (L("panel.update.yes", "Yes"), { prefs.acceptLoginItem() }),
+                  secondary: (L("panel.update.no", "No"), { prefs.declineLoginItem() }))
         }
     }
 

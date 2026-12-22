@@ -86,6 +86,15 @@ final class TrophyRangeTests: XCTestCase {
         XCTAssertEqual(all.byModel.count, 3)
     }
 
+    /// 142 days at a fixed 3 pt gap left the bars no width at all, and the chart was blank.
+    func testTheDailyChartKeepsItsBarsHoweverManyDaysThereAre() {
+        XCTAssertEqual(TrophyView.dayGap(count: 30, width: 428), 3, "a month looks as it did")
+        for count in [90, 142, 365, 1000] {
+            let gaps = TrophyView.dayGap(count: count, width: 428) * CGFloat(count - 1)
+            XCTAssertGreaterThan(428 - gaps, 428 * 0.69, "\(count) days")
+        }
+    }
+
     /// The subscription is charged against active days within the range, not against the span.
     func testTheSubscriptionIsAmortisedOverActiveDaysInTheRange() throws {
         let zone = Double(TimeZone.current.secondsFromGMT())

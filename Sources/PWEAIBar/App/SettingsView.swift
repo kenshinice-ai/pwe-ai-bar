@@ -187,7 +187,7 @@ struct SettingsView: View {
                         providerHeader
                         ForEach(Provider.allCases, id: \.rawValue) { p in providerRow(p) }
                         note(L("settings.tracking.note",
-                               "Switched off is never queried. Menu bar decides which of the ones you "
+                               "Switched off is never queried, and its logs are not read. Menu bar decides which of the ones you "
                                + "do query get a place up there — with eight of them the bar runs out "
                                + "of room long before you run out of interest.")).padding(.top, 2)
                     }

@@ -42,7 +42,11 @@ enum LineScanner {
         var buffer = Data()
         buffer.reserveCapacity(chunkSize * 2)
 
-        while let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty {
+        // The read has a pool of its own: the chunk comes back autoreleased, so without one every
+        // chunk of a file stayed alive until the file was done — 2.2 GB on a cold scan of a tree
+        // with a single log near a gigabyte (2026-12-22), in a function built to cap it at 1 MB.
+        while let chunk = autoreleasepool(invoking: { try? handle.read(upToCount: chunkSize) }),
+              !chunk.isEmpty {
             buffer.append(chunk)
 
             var lineStart = 0

@@ -76,15 +76,21 @@ final class Store: ObservableObject {
             let rows = await CodexProvider.shared.windows()
             return (rows, await CodexProvider.shared.plan, await CodexProvider.shared.extras)
         }
+        let tracking = tracks ?? { (Prefs.shared.trackClaude, Prefs.shared.trackCodex) }
+        self.tracks = tracking
         if let readLocal { self.readLocal = readLocal }
         else {
             let table = Pricing.load()
             self.readLocal = { range, sub in
-                await Transcript.shared.refresh(pricing: table, range: range, subscription: sub)
+                let on = tracking()
+                var sources: Set<Transcript.Source> = []
+                if on.claude { sources.insert(.claude) }
+                if on.codex { sources.insert(.codex) }
+                return await Transcript.shared.refresh(pricing: table, range: range,
+                                                       subscription: sub, sources: sources)
             }
         }
         self.deliver = deliver ?? { await Notifier.shared.deliver($0, away: $1) }
-        self.tracks = tracks ?? { (Prefs.shared.trackClaude, Prefs.shared.trackCodex) }
         self.tracksExtra = tracksExtra ?? { p in MainActor.assumeIsolated { Prefs.shared.tracks(p) } }
         self.readExtras = readExtras ?? { await ExtraStore.shared.read($0) }
         // Injectable so a test never writes to the real cache directory.

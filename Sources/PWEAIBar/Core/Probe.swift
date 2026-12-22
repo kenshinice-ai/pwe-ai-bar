@@ -403,7 +403,7 @@ enum Probe {
         let tokens: (input: Int, output: Int, cacheWrite: Int, cacheRead: Int) =
             (999_999_999, 888_888_888, 777_777_777, 6_666_666_666)
         snap.trophy = Trophy(days: 365, turns: 1_234_567, equivalentUSD: 987_654.32,
-                             subscriptionUSD: 243.33, byModel: byModel, byDay: byDay,
+                             subscriptionUSD: 243.33, planUSD: 987_654.32, planDays: 365, byModel: byModel, byDay: byDay,
                              byHour: byHour, tokens: tokens)
 
         let store = Store()
