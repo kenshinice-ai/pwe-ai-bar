@@ -10,7 +10,7 @@ import XCTest
 final class CodexUsageTests: XCTestCase {
 
     /// The table the app actually ships.
-    private func pricing() throws -> Pricing { Pricing.load() }
+    private func pricing() throws -> Pricing { Pricing.shipped }
 
     private func rollout(_ space: TestSpace, _ lines: [String]) throws -> URL {
         try space.file("rollout.jsonl", lines.joined(separator: "\n") + "\n")
@@ -172,7 +172,7 @@ final class CodexUsageTests: XCTestCase {
     func testTheShippedTableDecodesRatherThanFallingBack() throws {
         let url = try XCTUnwrap(Bundle.resources.url(forResource: "pricing", withExtension: "json"))
         let table = try JSONDecoder().decode(Pricing.self, from: Data(contentsOf: url))
-        XCTAssertEqual(Pricing.load().models.count, table.models.count,
+        XCTAssertEqual(Pricing.shipped.models.count, table.models.count,
                        "load() fell back to the built-in table instead of reading the file")
         XCTAssertGreaterThan(table.models.count, Pricing.fallback.models.count)
     }

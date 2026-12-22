@@ -1,8 +1,8 @@
 import Foundation
 
 /// API list prices, per million tokens. A data file, not constants baked into a view: prices
-/// change, and when they do the fix should be editing `pricing.json` in the bundle (or dropping
-/// one in Application Support) rather than shipping a new build.
+/// change, and when they do the fix is editing `pricing.json` and publishing it (`PriceFeed`),
+/// not shipping a new build.
 ///
 /// Cache write and cache read are expressed as multiples of the input rate, which is how the
 /// price list itself is structured — 1.25× for a five-minute write, 2× for a one-hour write, 0.1×
@@ -11,8 +11,8 @@ import Foundation
 /// Every write used to be priced as the five-minute one, on the grounds that transcripts do not
 /// say which it was. They do: `usage.cache_creation` splits it, on all 182,544 messages checked on
 /// 2026-12-22, and 88 % of what they wrote was the one-hour kind — a seventh of the total missing.
-struct Pricing: Codable {
-    struct Rate: Codable {
+struct Pricing: Codable, Equatable {
+    struct Rate: Codable, Equatable {
         var input: Double
         var output: Double
         var cacheWriteMultiple: Double = 1.25
@@ -57,14 +57,14 @@ struct Pricing: Codable {
         }
     }
 
-    struct Plan: Codable {
+    struct Plan: Codable, Equatable {
         var display: String
         var USD: Double?
         var AUD: Double?
         func amount(_ currency: String) -> Double? { currency == "AUD" ? AUD : USD }
     }
 
-    struct Subscriptions: Codable {
+    struct Subscriptions: Codable, Equatable {
         var plans: [String: Plan] = [:]
         var _source: String?
         var _checked: String?
@@ -143,20 +143,28 @@ struct Pricing: Codable {
                             currency: currency, monthly: shown, monthlyUSD: usd)
     }
 
-    /// Bundle copy first, then a user override in Application Support — so a price change can be
-    /// dropped in without rebuilding.
-    static func load() -> Pricing {
-        let override = FileManager.default
+    /// The table this build came with.
+    static let shipped: Pricing = read(Bundle.resources.url(forResource: "pricing", withExtension: "json"))
+        ?? .fallback
+
+    /// A file the reader put in Application Support wins over everything: it is theirs. Then the
+    /// table `PriceFeed` downloaded, if there is one that may replace the shipped one; then that.
+    static func load(downloaded: URL? = nil, now: Date = Date()) -> Pricing {
+        let own = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("PWE AI Bar/pricing.json")
-        let read = [override, Bundle.resources.url(forResource: "pricing", withExtension: "json")].map { url in
-            url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Pricing.self, from: $0) }
-        }
-        let shipped = read[1] ?? .fallback
-        return read[0].map { $0.fillingContexts(from: shipped) } ?? shipped
+        if let own = read(own) { return own.fillingContexts(from: shipped) }
+        if let downloaded, let data = try? Data(contentsOf: downloaded),
+           let p = PriceFeed.accept(data, over: shipped, now: now) { return p.fillingContexts(from: shipped) }
+        return shipped
     }
 
-    /// A price list somebody dropped in before the table had context sizes still changes only prices.
+    private static func read(_ url: URL?) -> Pricing? {
+        guard let url, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Pricing.self, from: data)
+    }
+
+    /// A price list without context sizes, dropped in or downloaded, still changes only prices.
     func fillingContexts(from shipped: Pricing) -> Pricing {
         var out = self
         for (name, rate) in models where rate.context == nil {

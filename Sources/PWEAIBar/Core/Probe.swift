@@ -492,7 +492,7 @@ enum Probe {
             mark("credential")
             _ = Transcript.lastRateLimit()
             mark("lastRateLimit")
-            let pricing = Pricing.load()
+            let pricing = Pricing.load(downloaded: PriceFeed.defaultFile)
             mark("pricing loaded")
             let claude = ClaudeProvider()
             let (windows, stale) = await claude.windows()

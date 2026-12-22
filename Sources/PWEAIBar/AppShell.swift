@@ -35,7 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HookProvider.refreshScript(source: Self.bundledHook)
         Notifier.shared.onOpen = { [weak self] p in self?.activate(p) }
 
-        store.onSnapshot = { [weak self] snap in self?.redraw(snap) }
+        store.onSnapshot = { [weak self] snap in
+            self?.redraw(snap)
+            self?.checkPrices()
+        }
         store.start()
 
         // After the interface is up, never before it: an update check is a convenience, and a
@@ -86,6 +89,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
+
+    /// Rides on the sweep instead of keeping a timer: a sleeping Mac sweeps nothing, and a day
+    /// is long enough that any sweep will do.
+    private func checkPrices() {
+        // A build without the updater is a development one, and those ask nobody for anything.
+        let consent = Prefs.shared.updateChecks == true && Updater.isBuilt
+        Task { @MainActor [weak self] in
+            if await PriceFeed.shared.refreshIfDue(consent: consent) { self?.store.refresh() }
+        }
+    }
 
     // MARK: Status item
 

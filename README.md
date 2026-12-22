@@ -138,9 +138,10 @@ written back, and that machine's CLI had to sign in again. What reading only cos
 you install".
 
 The token goes to `api.anthropic.com` and nowhere else. **No telemetry, no crash reporting, and no
-account of any kind.** The only other request is for updates, off until you turn on "Install new
-versions automatically" or choose "Check for Updates…": it goes to `pwestudio.site` and carries the
-app's name and version and, like any web request, your language setting.
+account of any kind.** The only other requests are for updates, off until you turn on "Install new
+versions automatically" or choose "Check for Updates…". They go to `pwestudio.site`, for the list of
+versions and, with the switch on, the current model prices once a day. They carry the app's name and
+version and, like any web request, your language setting.
 
 The diagnostics print no tokens, account identifiers or server bodies:
 

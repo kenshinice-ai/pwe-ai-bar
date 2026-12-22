@@ -291,7 +291,7 @@
 "settings.updates.available" = "%@ is out";
 "settings.updates.install" = "Update…";
 "settings.updates.installThem" = "Install them";
-"settings.updates.note" = "When on, it asks pwestudio.site once a day whether there is a new version, and installs it when you quit. Your account, tokens and usage are never sent.";
+"settings.updates.note" = "When on, it asks pwestudio.site once a day for a new version and current model prices. A new version is installed when you quit. Your account, tokens and usage are never sent.";
 "settings.updates.shownOnly" = "New versions are still shown to you first";
 "settings.updates.shownOnly.why" = "You turned this on when it only told you about them.";
 "settings.version" = "Version %@";

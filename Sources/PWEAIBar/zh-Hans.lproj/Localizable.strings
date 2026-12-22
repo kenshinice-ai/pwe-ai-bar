@@ -251,7 +251,7 @@
 "settings.updates.install" = "更新…";
 "settings.updates.shownOnly" = "新版本仍然先给你看";
 "settings.updates.installThem" = "改为自动安装";
-"settings.updates.note" = "打开后，每天向 pwestudio.site 问一次有没有新版本，在你退出时装好。不发账号、令牌和用量。";
+"settings.updates.note" = "打开后，每天向 pwestudio.site 问一次有没有新版本和新的模型价格，新版本在你退出时装好。不发账号、令牌和用量。";
 "blocker.unreadable" = "打开 Claude Code。如果 macOS 询问，选「始终允许」。在此之前 Claude 的额度不会更新：PWE AI Bar 读不到 Claude Code 的登录。";
 "blocker.expired.open" = "Claude Code 的登录已过期 —— 打开 Claude Code 即可恢复";
 "blocker.expired.openDated" = "Claude Code 的登录已于 %@ 过期 —— 打开 Claude Code 即可恢复";

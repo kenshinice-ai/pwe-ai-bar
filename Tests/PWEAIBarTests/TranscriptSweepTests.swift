@@ -51,15 +51,20 @@ final class TranscriptSweepTests: XCTestCase {
     }
 
     func testTheShippedTableHasTheModelsReleasedByLateDecember() throws {
-        let table = Pricing.load()
-        // Read off the two official pricing pages on 2026-12-22, not out of the file.
+        let table = Pricing.shipped
+        // Read off the two official pricing pages on 2026-12-30, not out of the file.
         for (model, input, output, read) in [("claude-opus-5-6", 4.0, 20.0, 0.20),
                                              ("claude-sonnet-5-6", 2.0, 10.0, 0.10),
                                              ("gpt-6.3-astra", 8.0, 40.0, 0.40),
                                              ("gpt-6.1-terra", 1.0, 5.0, 0.05),
                                              ("gpt-6-sol", 2.0, 10.0, 0.20),
                                              ("gpt-6-luna", 0.1, 0.5, 0.01),
-                                             ("gpt-5.6-terra", 2.0, 12.0, 0.20)] {
+                                             ("gpt-5.6-terra", 2.0, 12.0, 0.20),
+                                             ("gpt-5.5", 5.0, 30.0, 0.50),
+                                             ("gpt-5.4", 2.5, 15.0, 0.25),
+                                             ("gpt-5.4-mini", 0.75, 4.5, 0.075),
+                                             ("gpt-5.2", 1.75, 14.0, 0.175),
+                                             ("gpt-5.1", 1.25, 10.0, 0.125)] {
             let million = 1_000_000
             XCTAssertEqual(table.cost(model: model, input: million, output: 0, cacheWrite: 0, cacheRead: 0),
                            input, accuracy: 1e-9, model)
@@ -197,7 +202,7 @@ final class PreferenceAnswerTests: XCTestCase {
 
     /// In USD there is one amount. Typing it changed the figure shown and not the multiple.
     func testAPriceTypedInUSDIsWhatTheMultipleIsComputedOn() throws {
-        let table = Pricing.load()
+        let table = Pricing.shipped
         let s = try XCTUnwrap(table.subscription(planKey: "max_5x", currency: "USD", override: 80, overrideUSD: nil))
         XCTAssertEqual(s.monthly, 80)
         XCTAssertEqual(s.monthlyUSD, 80)

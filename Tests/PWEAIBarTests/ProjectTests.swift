@@ -5,7 +5,7 @@ import XCTest
 /// "Where did the last seven days go": the trophy page split by the folder each session ran in.
 final class ProjectTests: XCTestCase {
     override func setUp() { super.setUp(); Loc.language = .en }
-    private var pricing: Pricing { Pricing.load() }
+    private var pricing: Pricing { Pricing.shipped }
     private let root = "/Users/someone/.claude/projects"
 
     private func today() -> Int {

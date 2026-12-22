@@ -5,7 +5,7 @@ import XCTest
 /// can be confidently wrong.
 final class TrophyRangeTests: XCTestCase {
 
-    private var pricing: Pricing { Pricing.load() }
+    private var pricing: Pricing { Pricing.shipped }
 
     /// The tier is what separates Max 5× from Max 20×, and that is a factor of two.
     ///

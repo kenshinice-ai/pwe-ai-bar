@@ -60,8 +60,8 @@ struct GeneralPage: View {
 
     private var updatesNote: String {
         L("settings.updates.note",
-          "When on, it asks pwestudio.site once a day whether there is a new version, and installs it "
-          + "when you quit. Your account, tokens and usage are never sent.")
+          "When on, it asks pwestudio.site once a day for a new version and current model prices. "
+          + "A new version is installed when you quit. Your account, tokens and usage are never sent.")
     }
 
     /// The two links are only here: nothing in the panel asks, nothing counts days, nothing is

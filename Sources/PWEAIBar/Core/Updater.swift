@@ -138,7 +138,7 @@ final class Updater: NSObject, ObservableObject {
 /// `PWE AI Bar/<version> Sparkle/2.9.6`, the system's Accept-Language (`en-AU,en;q=0.9` on the
 /// test Mac), and Accept, Accept-Encoding, Connection and Host. No query: system profiling is off
 /// (`SUEnableSystemProfiling`). The settings note is written from that list; measure again
-/// before changing either. The reminder it replaces sent product, version and macOS version in a
+/// before changing either. The same switch covers the price table (`PriceFeed`), one more GET a day. The reminder it replaces sent product, version and macOS version in a
 /// POST body; the macOS version is no longer sent. `/app/check` stays on the site for copies not
 /// yet updated.
 enum UpdateFeed {

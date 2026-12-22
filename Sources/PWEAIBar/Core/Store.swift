@@ -25,7 +25,6 @@ final class Store: ObservableObject {
     private let rules: RuleEngine
     private let readEvents: () async -> [AgentEvent]
     private let readLocal: (TrophyRange, Subscription?) async -> Transcript.Result
-    private let pricing = Pricing.load()
     private let readCodex: () async -> ([QuotaWindow], String?, CodexExtras)
     private let deliver: (RuleEngine.Alert) async -> Bool
     private let push: (RuleEngine.Alert) -> Void
@@ -42,7 +41,7 @@ final class Store: ObservableObject {
     func subscription() -> Subscription? {
         let prefs = Prefs.shared
         let key = Pricing.planKey(tier: snapshot.claudeDetails.tier, type: snapshot.claudeDetails.plan)
-        return pricing.subscription(planKey: key, currency: prefs.subscriptionCurrency,
+        return PriceFeed.shared.table.subscription(planKey: key, currency: prefs.subscriptionCurrency,
                                     override: prefs.subscriptionMonthly > 0 ? prefs.subscriptionMonthly : nil,
                                     overrideUSD: prefs.subscriptionMonthlyUSD > 0 ? prefs.subscriptionMonthlyUSD : nil)
     }
@@ -82,8 +81,9 @@ final class Store: ObservableObject {
         self.tracks = tracking
         if let readLocal { self.readLocal = readLocal }
         else {
-            let table = Pricing.load()
             self.readLocal = { range, sub in
+                // Asked for each time: a table can arrive while the app runs.
+                let table = await PriceFeed.shared.table
                 let on = tracking()
                 var sources: Set<Transcript.Source> = []
                 if on.claude { sources.insert(.claude) }
