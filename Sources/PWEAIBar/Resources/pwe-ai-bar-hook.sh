@@ -16,12 +16,17 @@ case "$KIND" in waiting|answered|finished|failed) ;; *) exit 0 ;; esac
 QUIET=" idle_prompt auth_success auth_storage_failure elicitation_complete elicitation_response agent_completed \
 quota_auto_resume_fired quota_auto_resume_stale quota_auto_resume_disabled plugin_notification "
 
+# Which app the session is in, so that "take a look" can go back to it: macOS puts the bundle id of
+# the app that started a shell in the environment of everything under it.
+APP="${__CFBundleIdentifier:-}"
+case "$APP" in *[!A-Za-z0-9.-]*) APP="" ;; esac
+
 # /usr/bin/python3 is only a real interpreter once the Command Line Tools (or Xcode) are
 # installed. Without them it is a stub that offers to install them, and a hook that shells out
 # to it silently records nothing. `xcode-select -p` answers without prompting.
 if [ -z "${PWEBAR_NO_PYTHON:-}" ] && [ -x /usr/bin/python3 ] \
    && { [ "$(uname)" != "Darwin" ] || /usr/bin/xcode-select -p >/dev/null 2>&1; }; then
-PWEBAR_KIND="$KIND" PWEBAR_SPOOL="$DIR" PWEBAR_QUIET="$QUIET" /usr/bin/python3 -c '
+PWEBAR_KIND="$KIND" PWEBAR_SPOOL="$DIR" PWEBAR_QUIET="$QUIET" PWEBAR_APP="$APP" /usr/bin/python3 -c '
 import json, os, sys, time, uuid
 try:
     o = json.load(sys.stdin)
@@ -34,6 +39,8 @@ try:
     rec = {"event_id": ident, "kind": kind, "provider": "claude", "at": time.time(),
            "session": str(o.get("session_id") or ""), "cwd": str(o.get("cwd") or ""),
            "text": "" if kind == "answered" else str(o.get("message") or "")[:200]}
+    if os.environ["PWEBAR_APP"]:
+        rec["app"] = os.environ["PWEBAR_APP"]
     # Approving a prompt sends no event of its own. What it does is let the session write to its
     # log again, so the app needs to know which log and how long it was when the question came up.
     if kind == "waiting":
@@ -83,6 +90,7 @@ if [ "$KIND" = "waiting" ]; then
     TYPE="$(field notification_type)"
     [ -n "$TYPE" ] && case "$QUIET" in *" $TYPE "*) exit 0 ;; esac
 fi
+[ -n "$APP" ] && APP=",\"app\":\"$APP\""
 SESSION="$(field session_id)"
 CWD="$(field cwd)"
 LOG=""
@@ -103,8 +111,8 @@ IDENT="$(printf '%s' "$IDENT" | tr -d '-' | tr 'A-F' 'a-f')"
 AT="$(date +%s)"
 TMP="$DIR/$IDENT.tmp"
 ( set -o noclobber
-  printf '{"event_id":"%s","kind":"%s","provider":"claude","at":%s,"session":"%s","cwd":"%s","text":"%s"%s}' \
-      "$IDENT" "$KIND" "$AT" "$SESSION" "$CWD" "$TEXT" "$LOG" > "$TMP" ) || exit 0
+  printf '{"event_id":"%s","kind":"%s","provider":"claude","at":%s,"session":"%s","cwd":"%s","text":"%s"%s%s}' \
+      "$IDENT" "$KIND" "$AT" "$SESSION" "$CWD" "$TEXT" "$LOG" "$APP" > "$TMP" ) || exit 0
 mv -f "$TMP" "$DIR/$IDENT.json"
 case "$IDENT" in 0*) find "$DIR" -type f -mtime +7 -delete ;; esac
 } 2>/dev/null || true

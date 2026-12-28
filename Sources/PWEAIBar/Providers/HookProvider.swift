@@ -204,7 +204,8 @@ enum HookProvider {
                           text: raw.isEmpty ? text + (project.isEmpty ? "" : " · \(project)") : raw,
                           at: Date(timeIntervalSince1970: secs), eventID: eventID,
                           transcript: kind == .waiting ? o["transcript"] as? String : nil,
-                          transcriptSize: kind == .waiting ? (o["transcript_size"] as? NSNumber)?.intValue : nil)
+                          transcriptSize: kind == .waiting ? (o["transcript_size"] as? NSNumber)?.intValue : nil,
+                          app: o["app"] as? String)
     }
 }
 
@@ -353,7 +354,7 @@ actor HookEventReader {
             latest[id] = AgentEvent(id: id, provider: event.provider, kind: .answered,
                                     text: L("hook.answered", "Answered"),
                                     at: max(event.at.addingTimeInterval(0.001), min(written, now())),
-                                    eventID: event.key + ":settled")
+                                    eventID: event.key + ":settled", app: event.app)
         }
         looked = looked.filter { key, _ in latest.values.contains { $0.key == key } }
     }

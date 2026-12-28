@@ -253,12 +253,12 @@ final class HookTests: XCTestCase {
     }
 
     /// Runs the real script once, the way Claude Code does.
-    static func runHook(_ kind: String, _ payload: String, in root: URL, python: Bool = true) throws {
+    static func runHook(_ kind: String, _ payload: String, in root: URL, python: Bool = true, app: String = "") throws {
         let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let process = Process(); let input = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         process.arguments = [project.appendingPathComponent("hooks/pwe-ai-bar-hook.sh").path, kind]
-        var environment = ["PWEBAR_EVENT_DIR": root.path]
+        var environment = ["PWEBAR_EVENT_DIR": root.path, "__CFBundleIdentifier": app]
         if !python { environment["PWEBAR_NO_PYTHON"] = "1" }
         process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
         process.standardInput = input
@@ -308,5 +308,26 @@ final class HookTests: XCTestCase {
             .filter { $0.hasPrefix("\"~/.cache") }
         XCTAssertFalse(zapped.isEmpty)
         XCTAssertFalse(zapped.contains { $0.contains("hook.sh") || $0.hasPrefix("\"~/.cache/pwe-ai-bar\"") }, "\(zapped)")
+    }
+
+    /// "Take a look" goes to the app the session is in, not to whichever app the vendor makes.
+    func testTheEventSaysWhichAppTheSessionIsIn() throws {
+        for python in [true, false] {
+            let space = try TestSpace()
+            try Self.runHook("waiting", #"{"session_id":"s"}"#, in: space.root, python: python, app: "com.googlecode.iterm2")
+            XCTAssertEqual(try recorded(space.root).map(\.app), ["com.googlecode.iterm2"])
+            let odd = try TestSpace()
+            try Self.runHook("waiting", #"{"session_id":"s"}"#, in: odd.root, python: python, app: "x\" y")
+            XCTAssertEqual(try recorded(odd.root).map(\.app), [nil], "not a bundle id")
+        }
+        let at = Date()
+        var snap = Snapshot()
+        snap.events = [event("a", kind: .finished, at: at), event("b", at: at)]
+        XCTAssertNil(snap.app(of: .claude))
+        snap.events[0].app = "newest"; snap.events[1].app = "waiting"
+        XCTAssertEqual(snap.app(of: .claude), "waiting")
+        snap.events[1].app = nil
+        XCTAssertEqual(snap.app(of: .claude), "newest")
+        XCTAssertNil(snap.app(of: .codex))
     }
 }

@@ -212,6 +212,8 @@ struct AgentEvent: Identifiable, Codable {
     /// carries them, and only from a hook script new enough to write them: see `SessionLog`.
     var transcript: String? = nil
     var transcriptSize: Int? = nil
+    /// The bundle id of the app the session runs in: a terminal, an editor, or Claude's own.
+    var app: String? = nil
     var key: String { eventID ?? "\(provider.rawValue):\(id):\(kind.rawValue):\(at.timeIntervalSince1970)" }
 
     var isAttention: Bool { kind == .waiting }
@@ -308,6 +310,13 @@ struct Snapshot {
     var connections: [Provider: String] = [:]
 
     var attention: AgentEvent? { events.first { $0.isAttention } }
+
+    /// Where to go for a provider's sessions: the app the one that is waiting runs in, or else the
+    /// last one heard from. Events are newest first.
+    func app(of p: Provider) -> String? {
+        let mine = events.filter { $0.provider == p && $0.app != nil }
+        return (mine.first(where: \.isAttention) ?? mine.first)?.app
+    }
     var waiting: Int { events.filter(\.isAttention).count }
 
     /// Five channels for the wing, innermost first, in `Channel` order.

@@ -376,8 +376,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Bring the agent's own app forward. Falls back to its website when nothing is installed —
     /// clicking "go look" and having nothing happen is worse than opening the wrong thing.
+    ///
+    /// First the app the session is actually in. Somebody using Claude Code in a terminal was sent to
+    /// the desktop app, where the question they had been told about was nowhere to be seen.
     private func activate(_ p: Provider) {
-        for id in p.bundleIDs {
+        for id in [store.snapshot.app(of: p)].compactMap({ $0 }) + p.bundleIDs {
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
                 NSWorkspace.shared.openApplication(at: url, configuration: .init())
                 return
