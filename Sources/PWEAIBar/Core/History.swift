@@ -38,6 +38,8 @@ actor History {
     private var samples: [String: [Sample]] = [:]
     private var loaded = false
     private var dirty = false
+    /// Keys moved elsewhere, so that merging with the file does not bring them back.
+    private var gone = Set<String>()
     private var savedAt: Date?
 
     init(url: URL? = nil, now: @escaping () -> Date = Date.init) {
@@ -59,6 +61,7 @@ actor History {
             guard let percent = window.percent, !window.isStale,
                   window.observedAt <= date else { return window }
             let key = Self.key(window)
+            inherit(window, as: key)
             var ring = samples[key] ?? []
 
             // Time order is checked before anything else, and the order of these checks is the
@@ -113,6 +116,21 @@ actor History {
         }
     }
 
+    /// Moves the record 1.7.1 left under a login's fingerprint to the key that outlives the login.
+    ///
+    /// Only the newest of them, and never spliced: nothing says which account an older one was for,
+    /// and two accounts' figures in one ring would be a pace nobody ran at.
+    private func inherit(_ window: QuotaWindow, as key: String) {
+        let retired = samples.keys.filter(window.isRetiredKey)
+        guard !retired.isEmpty else { return }
+        if samples[key]?.isEmpty != false,
+           let newest = retired.max(by: { (samples[$0]?.last?.at ?? .distantPast) < (samples[$1]?.last?.at ?? .distantPast) }) {
+            samples[key] = samples[newest]
+        }
+        retired.forEach { samples[$0] = nil; gone.insert($0) }
+        dirty = true
+    }
+
     /// Called from `observe` so the ring survives a crash without a caller having to remember.
     /// Throttled: this is a cache of a cache and does not deserve a write every twenty seconds.
     private func autosave() { flush() }
@@ -125,7 +143,7 @@ actor History {
     func flush(force: Bool = false) {
         guard dirty else { return }
         if !force, let savedAt, now().timeIntervalSince(savedAt) < 300 { return }
-        for (key, theirs) in Self.read(url, now: now()) {
+        for (key, theirs) in Self.read(url, now: now()) where !gone.contains(key) {
             samples[key] = Self.merge(samples[key] ?? [], theirs)
         }
         let payload = samples.mapValues { ring in

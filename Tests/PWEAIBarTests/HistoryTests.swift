@@ -351,4 +351,33 @@ final class HistoryTests: XCTestCase {
         let out = await reloaded.observe([window(14, at: clock)])
         XCTAssertEqual(out.first?.samples.map(\.percent), [10, 12, 14])
     }
+
+    /// 1.7.1 filed each login's readings under the login's fingerprint. The newest of those is the
+    /// one still being added to; the others go, and stay gone after the file is merged again.
+    func testTheNewestRecordOfAnOldLoginMovesToTheAccount() async throws {
+        let space = try TestSpace()
+        let url = space.root.appendingPathComponent("h.json")
+        var clock = origin.addingTimeInterval(3600)
+        func key(_ c: Character) -> String { "claude:five_hour:" + String(repeating: c, count: 64) }
+        func rows(_ from: TimeInterval, _ percents: [Double]) -> [[String: Double]] {
+            percents.enumerated().map { ["at": origin.timeIntervalSince1970 + from + Double($0.offset) * 300, "percent": $0.element] }
+        }
+        let saved: [String: Any] = ["version": 1, "windows": [key("a"): rows(0, [40, 41]), key("b"): rows(1200, [10, 11, 12]),
+                                                             "codex:five_hour": rows(0, [7])]]
+        try JSONSerialization.data(withJSONObject: saved).write(to: url)
+        var now = window(13, at: clock)
+        now.observationNamespace = "account-x"
+        let history = History(url: url, now: { clock })
+        var out = await history.observe([now])
+        XCTAssertEqual(out.first?.samples.map(\.percent), [10, 11, 12, 13])
+
+        await history.flush(force: true)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(Set((root["windows"] as? [String: Any] ?? [:]).keys), ["claude:five_hour:account-x", "codex:five_hour"])
+
+        clock.addTimeInterval(600)
+        now = window(14, at: clock); now.observationNamespace = "account-x"
+        out = await History(url: url, now: { clock }).observe([now])
+        XCTAssertEqual(out.first?.samples.count, 5)
+    }
 }

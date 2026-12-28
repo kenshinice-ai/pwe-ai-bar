@@ -24,6 +24,9 @@ actor ClaudeProvider {
         /// The organisation Claude Code's login belongs to, for the prepaid balance. Nothing by
         /// default, so no test asks for a balance it did not set up.
         var organization: () -> String? = { nil }
+        /// Who Claude Code is signed in as, as an opaque key. The login itself does not say. Nothing
+        /// by default, so a test's readings are not filed under the account on the machine it runs on.
+        var identity: () -> String? = { nil }
         /// Whether to ask the server for the plan. Off by default for the same reason.
         var readsProfile = false
         static let live = Access(own: Credentials.ownToken,
@@ -32,6 +35,7 @@ actor ClaudeProvider {
                                  stamp: { ClaudeCredentialStore().stamp() },
                                  renew: { ClaudeRenewer.live.renew() },
                                  organization: { ClaudeCredentialStore.organization() },
+                                 identity: { ClaudeCredentialStore.identity() },
                                  readsProfile: true)
     }
     enum Blocker: Error, Equatable {
@@ -125,7 +129,6 @@ actor ClaudeProvider {
     private let now: () -> Date
     private var cache: [QuotaWindow] = []
     private var generation: String?
-    private var historyNamespace: String?
     private var revision = 0
     /// The read in flight, and whether a person asked for it.
     private var task: (work: Task<Reading, Never>, asked: Bool)?
@@ -280,22 +283,9 @@ actor ClaudeProvider {
         ClaudeValue.fingerprint(Data(tokens.map(\.generation).joined(separator: ":").utf8))
     }
 
-    private func adopt(_ signature: String, identity: String?) {
+    private func adopt(_ signature: String) {
         guard generation != signature else { return }
         generation = signature
-        // Keyed on *who* the credential belongs to, not on the bytes of the credential.
-        //
-        // `signature` fingerprints the whole document, so every renewal Claude Code performs
-        // changes it, and with it every window's `observationKey`. Keyed on that, the sample ring
-        // and every pending reset promise were orphaned by an event that is not a change of
-        // account at all: the forecast fell back to the whole-window average, and the "you can
-        // start again" alert was left waiting on a key nobody would write to again.
-        //
-        // `accountKey` is the fingerprint of account uuid + organisation uuid that `sameIdentity`
-        // already trusts to decide whether two credentials are the same person. Nil when the
-        // document carries no identity, which puts the keys back to their bare form — stable,
-        // and no worse than before accounts were separated at all.
-        historyNamespace = identity
         cache = []; details = Details(); retryNetworkAt = nil
         // Rejected generations are only needed until discovery changes; bounded to one set.
         rejected = [:]
@@ -377,7 +367,7 @@ actor ClaudeProvider {
             let tokens = try await candidates(asked: asked)
             try check(version)
             let expected = signature(tokens)
-            adopt(expected, identity: tokens.first?.accountKey)
+            adopt(expected)
             // "Not signed in" and "not here at all" need different advice, and one of them
             // cannot be followed: a Mac without Claude Code was told to run a command that
             // answers `command not found`.
@@ -467,9 +457,10 @@ actor ClaudeProvider {
         guard reply.0.count <= 1_048_576,
               let root = try? JSONSerialization.jsonObject(with: reply.0) as? [String: Any] else { throw Blocker.invalidResponse }
         let mapped = try ClaudeUsageMapper.map(root, at: now())
+        let namespace = historyNamespace(token)
         cache = mapped.windows.map { value in
             var w = value
-            w.observationNamespace = historyNamespace ?? token.generation
+            w.observationNamespace = namespace
             return w
         }
         details.plan = token.plan; details.tier = token.rateLimitTier
@@ -480,6 +471,24 @@ actor ClaudeProvider {
         await refreshProfile(token)
         await refreshBalance(token)
         return (cache, cache.contains(where: \.isStale))
+    }
+
+    /// What this login's readings are filed under: *who* it belongs to, never its bytes.
+    ///
+    /// A fingerprint of the login changes on every renewal, and Claude Code renews about every
+    /// eight hours. Filed under that, the samples behind the weekly pace started again each time,
+    /// so the week could not be called short before its fortieth hour, and a threshold crossed
+    /// across a renewal had no "before" to be compared with. Until 1.7.1 this fell back to the
+    /// fingerprint whenever the login did not name its account, and no login does: Claude Code
+    /// writes the tokens, their expiry, the scopes and the plan, and keeps the account in
+    /// `~/.claude.json`. So that is where it is read, once per successful reading, because the two
+    /// files are not written at the same moment when somebody signs in to another account.
+    ///
+    /// Nil when nothing says, which leaves the keys bare. A manual token is one of those cases: the
+    /// account file describes Claude Code's login, and the token may be somebody else's.
+    private func historyNamespace(_ token: Credentials.Token) -> String? {
+        let claudeCodes = token.source == .claudeKeychain || token.source == .claudeFile
+        return (token.accountKey ?? (claudeCodes ? access.identity() : nil)).map { QuotaWindow.accountPrefix + $0 }
     }
 
     /// The plan as the server has it now. Asked after a successful quota read, at most every six

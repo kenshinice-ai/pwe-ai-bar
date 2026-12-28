@@ -81,6 +81,17 @@ struct QuotaWindow: Identifiable {
         observationNamespace.map { observationBase + ":" + $0 } ?? observationBase
     }
 
+    /// In front of every account's key, which is how one is told from the keys below.
+    static let accountPrefix = "account-"
+
+    /// Whether this is a key 1.7.1 and earlier filed this window under: the fingerprint of a login,
+    /// good until Claude Code renewed it. What is recorded there belongs under today's key.
+    func isRetiredKey(_ key: String) -> Bool {
+        guard provider == .claude, key.hasPrefix(observationBase + ":") else { return false }
+        let suffix = key.dropFirst(observationBase.count + 1)
+        return suffix.count == 64 && suffix.allSatisfy(\.isHexDigit)
+    }
+
     /// When the window opened, which its own length tells us without any history.
     func windowStart(at now: Date) -> Date? {
         guard let length = windowLength, let reset = resetsAt else { return nil }

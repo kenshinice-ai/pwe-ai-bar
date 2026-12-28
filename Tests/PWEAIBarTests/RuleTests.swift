@@ -287,6 +287,30 @@ final class RuleTests: XCTestCase {
                        "the promise was made under the old key and must still be kept")
     }
 
+    /// The same move for what the alerts remember: a promise and a baseline made under the
+    /// fingerprint of a login that has since been renewed.
+    @MainActor func testPromisesAndBaselinesSurviveTheMoveFromLoginToAccount() async throws {
+        let space = try TestSpace(); let clock = TestClock()
+        let rules = RuleEngine(defaults: space.defaults, now: { clock.date }, away: { false }, remaining: { true })
+        let reset = clock.date.addingTimeInterval(3600)
+        func snap(_ id: String, _ pct: Double, _ namespace: String, resets: Date) -> Snapshot {
+            var w = QuotaWindow(id: id, provider: .claude, channel: .session, title: id, percent: pct,
+                                resetsAt: resets, observedAt: clock.date)
+            w.observationNamespace = namespace
+            var s = Snapshot(); s.windows = [w]; return s
+        }
+        let login = String(repeating: "0a", count: 32)
+        XCTAssertTrue(rules.evaluate(snap("five_hour", 10, login, resets: reset)).isEmpty)
+        clock.date.addTimeInterval(300)
+        let crossed = rules.evaluate(snap("five_hour", 96, "account-x", resets: reset))
+        XCTAssertEqual(crossed.map(\.kind), [.threshold], "it was calm before the renewal")
+        crossed.forEach(rules.acknowledge)
+
+        XCTAssertTrue(rules.evaluate(snap("seven_day", 95, login, resets: clock.date.addingTimeInterval(30))).isEmpty)
+        clock.date.addTimeInterval(60)
+        XCTAssertEqual(rules.evaluate(snap("seven_day", 1, "account-x", resets: clock.date.addingTimeInterval(9000))).map(\.kind), [.reset])
+    }
+
     /// A rule engine for somebody at a desk: `touched` is when they last used the Mac.
     @MainActor private func desk(_ space: TestSpace, _ clock: TestClock, _ touched: TestClock) -> RuleEngine {
         touched.date = clock.date

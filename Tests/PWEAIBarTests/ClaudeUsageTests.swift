@@ -733,6 +733,57 @@ final class ClaudeUsageTests: XCTestCase {
         let elsewhere = await provider.windows(force: true).windows.first?.observationNamespace
         XCTAssertNotEqual(elsewhere, before)
     }
+
+    /// The login as Claude Code really writes it: six fields, and none of them says whose it is. The
+    /// test above passed for months on a fixture that named the account, while on every real Mac
+    /// each renewal started the record of the week again.
+    private func realLogin(_ token: String, expires: Date) -> String {
+        #"{"claudeAiOauth":{"accessToken":"\#(token)","refreshToken":"r-\#(token)","expiresAt":\#(Int(expires.timeIntervalSince1970 * 1000)),"scopes":["user:inference","user:profile"],"subscriptionType":"max","rateLimitTier":"default_claude_max_20x"}}"#
+    }
+
+    func testARealLoginRenewedIsStillTheSameAccount() async throws {
+        for known in [true, false] {
+            let space = try TestSpace(); let memory = ClaudeMemory()
+            var clock = date
+            memory.put("/synthetic/auth.json", realLogin("one", expires: clock.addingTimeInterval(8 * 3600)))
+            let http = HTTPStub(Array(repeating: (200, quota, [:]), count: 3))
+            var who: String? = known ? "somebody" : nil
+            var access = memory.access
+            access.identity = { who }
+            let provider = ClaudeProvider(defaults: space.defaults, access: access,
+                                          now: { clock }, request: { try await http.send($0) })
+            let before = await provider.windows().windows.first?.observationKey
+            XCTAssertEqual(before, known ? "claude:five_hour:account-somebody" : "claude:five_hour")
+
+            clock.addTimeInterval(600)
+            memory.put("/synthetic/auth.json", realLogin("two", expires: clock.addingTimeInterval(8 * 3600)))
+            let after = await provider.windows(force: true).windows.first?.observationKey
+            XCTAssertEqual(after, before, "a renewal is not a new account")
+
+            // Signed in to another account. The account file can lag the login by a moment.
+            clock.addTimeInterval(600)
+            who = "somebody else"
+            let other = await provider.windows(force: true).windows.first?.observationKey
+            XCTAssertEqual(other, "claude:five_hour:account-somebody else")
+        }
+    }
+
+    func testTheAccountIsReadFromClaudeCodesOwnFileAndOnlyAsAKey() throws {
+        let space = try TestSpace()
+        XCTAssertNil(ClaudeCredentialStore.identity(home: space.root))
+        let a = "0F1E2D3C-4B5A-6978-8695-A4B3C2D1E0F9", b = "1F1E2D3C-4B5A-6978-8695-A4B3C2D1E0F9"
+        func file(_ account: String, _ organization: String) throws -> String? {
+            _ = try space.file(".claude.json", #"{"oauthAccount":{"accountUuid":"\#(account)","organizationUuid":"\#(organization)","emailAddress":"x"}}"#)
+            return ClaudeCredentialStore.identity(home: space.root)
+        }
+        let first = try XCTUnwrap(try file(a, b))
+        XCTAssertEqual(first.count, 64)
+        XCTAssertFalse(first.uppercased().contains(a.prefix(8)))
+        XCTAssertEqual(try file(a.lowercased(), b), first)
+        XCTAssertNotEqual(try file(b, b), first)
+        XCTAssertNotEqual(try file(a, a), first, "the same person in another organisation has another quota")
+        XCTAssertNil(try file("not a uuid", b))
+    }
 }
 
 /// 1.5.0's promise, pinned where a unit test can reach it: nothing in this app writes Claude Code's

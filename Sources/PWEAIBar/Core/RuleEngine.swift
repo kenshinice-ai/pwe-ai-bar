@@ -98,12 +98,21 @@ final class RuleEngine {
             // one alert people actually wait for, "你可以继续了".
             let aliases = [w.id, w.observationBase]
                 + (w.id == "five_hour" ? ["session"] : w.id == "seven_day" ? ["weekly_all"] : [])
+                + state.pendingResets.keys.filter(w.isRetiredKey).sorted()
             for alias in aliases {
                 if let old = state.pendingResets.removeValue(forKey: alias) {
                     state.pendingResets[key] = state.pendingResets[key] ?? old; changed = true
                 }
             }
             let fresh = w.canNotify(at: date) && !(w.provider == .claude && snap.stale)
+            // The baseline moves too, or the first reading after the update has nothing to be
+            // compared with and a threshold crossed meanwhile goes unsaid.
+            let retired = state.memory.filter { w.isRetiredKey($0.key) }
+            if !retired.isEmpty {
+                state.memory[key] = state.memory[key] ?? retired.values.max { $0.at < $1.at }
+                retired.keys.forEach { state.memory[$0] = nil }
+                changed = true
+            }
             let seen = state.memory[key]
             if fresh, seen?.band != w.band.rawValue || seen?.exhausted != w.confirmedExhausted {
                 state.memory[key] = Memory(band: w.band.rawValue,

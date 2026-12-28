@@ -136,12 +136,27 @@ struct ClaudeCredentialStore {
 
     /// The organisation of the account Claude Code is signed in to. The login record does not carry
     /// it; Claude Code keeps it with the rest of its account state in `~/.claude.json`. Only this
-    /// one field is taken from that file.
+    /// field and `accountUuid` are taken from that file.
     static func organization(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        account(home).flatMap { uuid($0["organizationUuid"]) }
+    }
+
+    /// Which account that is, as a fingerprint: enough to tell two accounts apart, and nothing a
+    /// file on disk could be read back into a person from.
+    static func identity(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        guard let signedIn = account(home), let person = uuid(signedIn["accountUuid"]) else { return nil }
+        let organization = uuid(signedIn["organizationUuid"]) ?? "unknown-organization"
+        return ClaudeValue.fingerprint(Data((person + ":" + organization).utf8))
+    }
+
+    private static func account(_ home: URL) -> [String: Any]? {
         guard let data = try? Data(contentsOf: home.appendingPathComponent(".claude.json")),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let id = (root["oauthAccount"] as? [String: Any])?["organizationUuid"] as? String,
-              UUID(uuidString: id) != nil else { return nil }
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return root["oauthAccount"] as? [String: Any]
+    }
+
+    private static func uuid(_ value: Any?) -> String? {
+        guard let id = value as? String, UUID(uuidString: id) != nil else { return nil }
         return id.lowercased()
     }
 
