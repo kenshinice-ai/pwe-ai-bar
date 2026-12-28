@@ -45,6 +45,13 @@ final class BilingualRenderTests: XCTestCase {
                 try shoot(AnyView(panel), width: Theme.panelWidth, dark: dark,
                           to: out.appendingPathComponent("panel-\(lang.rawValue)-\(dark ? "dark" : "light").png"))
             }
+            // Somebody is waiting: the headline changes hands and the quota stays below it.
+            snap.events = [event(at: at)]
+            store.injectForTesting(snap)
+            try shoot(AnyView(panel), width: Theme.panelWidth, dark: false,
+                      to: out.appendingPathComponent("panel-\(lang.rawValue)-waiting.png"))
+            snap.events = []
+            store.injectForTesting(snap)
             // The strip's second question, which only shows once the first has an answer.
             prefs.updateChecks = true
             try shoot(AnyView(panel), width: Theme.panelWidth, dark: true,

@@ -119,7 +119,8 @@ enum StatusIcon {
         var widths = segments.map(width)
         // Whole segments come off the tail before anything gets squeezed: half a reading is
         // worse than one fewer reading. The wing and the first provider always survive.
-        let ceiling: CGFloat = 260
+        // Eight points over what two providers with both countdowns took as "4:39".
+        let ceiling: CGFloat = 268
         func run(_ w: [CGFloat]) -> CGFloat { w.reduce(0, +) + CGFloat(max(w.count - 1, 0)) * gap }
         while segments.count > 2, run(widths) > ceiling {
             segments.removeLast()
@@ -197,20 +198,17 @@ enum StatusIcon {
 
     /// Time until the window rolls over — the number that actually tells you whether to start
     /// something now or wait.
-    private static func countdown(_ snap: Snapshot) -> String? {
-        guard let w = snap.protagonist else { return nil }
-        return countdown(w)
-    }
-
-    private static func countdown(_ w: QuotaWindow) -> String? {
+    static func countdown(_ w: QuotaWindow, now: Date = Date()) -> String? {
         guard let at = w.resetsAt else { return nil }
-        let s = Int(at.timeIntervalSinceNow)
+        let s = Int(at.timeIntervalSince(now))
         guard s > 0 else { return nil }
         if s < 60 { return "<1m" }
         if s < 3600 { return "\(s / 60)m" }
         // Past a day, hours stop being a unit anyone reads. A weekly window rendered as
         // "215:59", which is not a time so much as a dare.
-        if s < 86400 { return String(format: "%d:%02d", s / 3600, (s % 3600) / 60) }
+        // "4h39", not "4:39". The panel prints clock times that way, and beside the Mac's own clock
+        // a bare 4:39 is a time of day.
+        if s < 86400 { return String(format: "%dh%02d", s / 3600, (s % 3600) / 60) }
         return String(format: L("compact.day", "%dd"), s / 86400)
     }
 }

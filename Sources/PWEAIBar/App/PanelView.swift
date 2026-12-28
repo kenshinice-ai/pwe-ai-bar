@@ -236,6 +236,14 @@ struct PanelView: View {
 
             if let a = snap.attention {
                 waitingStage(a)
+                // The quota moves down, not away. Without the row that says which way percentages
+                // read, a "62%" further down was either plenty or nearly gone.
+                if let p = focused {
+                    rule.padding(.vertical, 11)
+                    focusBar
+                    identityLine(p).padding(.top, 9)
+                    EnduranceView(window: p, now: Date()).padding(.top, 5)
+                }
             } else if let p = focused {
                 // Three lines, in the order they are asked: which tool, how full, how long.
                 // The percentage used to be the 36-point headline here and the countdown sat

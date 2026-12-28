@@ -147,4 +147,17 @@ final class MenuBarRenderTests: XCTestCase {
         }
         try png.write(to: url)
     }
+
+    /// Next to the Mac's clock, "4:39" is a time of day. How long is left has to look like a length.
+    @MainActor func testACountdownDoesNotLookLikeAClock() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func left(_ seconds: TimeInterval) -> String? {
+            StatusIcon.countdown(QuotaWindow(id: "w", provider: .claude, channel: .session, title: "t",
+                                             percent: 1, resetsAt: now.addingTimeInterval(seconds)), now: now)
+        }
+        XCTAssertEqual(left(16 * 3600 + 39 * 60), "16h39")
+        XCTAssertEqual(left(4 * 3600 + 60), "4h01")
+        XCTAssertEqual(left(59 * 60), "59m")
+        XCTAssertNil(left(-1))
+    }
 }
