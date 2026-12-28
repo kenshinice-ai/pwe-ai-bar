@@ -34,7 +34,8 @@ Or download the `.dmg` from [pwestudio.site/aibar](https://pwestudio.site/aibar)
 file, signed and notarised by Apple — **it opens with no security warning**, no right-click "Open",
 nothing to allow in privacy settings. If your copy warns you, it is not one of ours.
 
-Requires **macOS 13 or later on an Apple Silicon Mac**. There is no Intel build.
+Requires **macOS 13 or later on an Apple Silicon Mac**. There is no Intel build. The automatic tests
+run on macOS 15; on 13 and 14 nothing tests it automatically.
 
 **English and 简体中文**, switchable in settings. The default follows the system — but following
 the system is not enough on its own: plenty of Chinese speakers run macOS in English on purpose

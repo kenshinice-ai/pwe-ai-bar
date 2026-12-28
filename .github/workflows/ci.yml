@@ -12,6 +12,15 @@ on:
     branches: ["**"]
     paths-ignore: ["docs/**", "*.md"]
   pull_request:
+  # By hand, from the Actions page, on another macOS than the usual one. 15 is the oldest GitHub still
+  # hosts (14 was retired on 2026-11-02), so nothing here can test on 13 or 14.
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Which macOS
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,7 +28,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -41,4 +50,18 @@ jobs:
         run: swift build
 
       - name: Test
-        run: swift test
+        run: mkdir -p "$OUT" && swift test
+        env:
+          # The tests that draw the panel, the settings page and the menu bar save what they drew.
+          OUT: ${{ runner.temp }}/pictures
+          PWEBAR_TEST_ARTIFACTS: ${{ runner.temp }}/pictures
+
+      # So that a change to the interface can be looked at without a Mac.
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
+          if-no-files-found: ignore
