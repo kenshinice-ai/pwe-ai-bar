@@ -640,9 +640,9 @@ struct PanelView: View {
     private var scoreRow: some View {
         Button(action: onTrophy) {
             HStack(spacing: Theme.s3) {
-                score(L("score.active", "Active"), String(format: L("dur.days", "%d d"), snap.trophy.days))
-                score(L("score.equivalent", "Equivalent"), money(snap.trophy.equivalentUSD))
-                score(L("score.multiple", "Return"), snap.trophy.multiple >= 1
+                score(L("score.active", "Active"), snap.logsRead ? String(format: L("dur.days", "%d d"), snap.trophy.days) : "…")
+                score(L("score.equivalent", "Equivalent"), snap.logsRead ? money(snap.trophy.equivalentUSD) : "…")
+                score(L("score.multiple", "Return"), !snap.logsRead ? "…" : snap.trophy.multiple >= 1
                       ? "\(Int(snap.trophy.multiple.rounded()))×" : "—")
             }
             .padding(.horizontal, Theme.s3).padding(.vertical, 11)
@@ -672,8 +672,9 @@ struct PanelView: View {
     private var footer: some View {
         HStack {
             Button(action: onTrophy) {
-                Text(String(format: L("panel.footerTrophy", "%d d · %@ equivalent ›"),
-                            snap.trophy.days, money(snap.trophy.equivalentUSD)))
+                Text(snap.logsRead ? String(format: L("panel.footerTrophy", "%d d · %@ equivalent ›"),
+                                            snap.trophy.days, money(snap.trophy.equivalentUSD))
+                                   : L("panel.readingLogs", "Reading this Mac's session logs…"))
                     .font(Theme.sans(10)).foregroundStyle(Theme.text2)
             }
             .buttonStyle(PressStyle(shape: .row))

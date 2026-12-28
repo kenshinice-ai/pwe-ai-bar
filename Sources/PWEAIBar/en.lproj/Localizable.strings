@@ -160,6 +160,7 @@
 "panel.prepaid.lapse" = "%@ of promotional credit expires %@";
 "panel.readNever" = "no successful read yet";
 "panel.readOk" = "read %@";
+"panel.readingLogs" = "Reading this Mac's session logs…";
 "panel.readout.a11y" = "Percentage basis, currently %@";
 "panel.readout.help" = "Switch how the percentage is read: remaining / used";
 "panel.refresh" = "Refresh";

@@ -335,3 +335,4 @@
 "login.opening.allow" = "如果 macOS 询问钥匙串，选「始终允许」。";
 "cli.hooks.removed" = "Claude Code 的设置里没有 PWE AI Bar 的钩子了。";
 "cli.hooks.kept" = "没法安全地改 Claude Code 的设置，所以什么都没动。请看一下 ~/.claude/settings.json。";
+"panel.readingLogs" = "正在读本机的会话日志…";

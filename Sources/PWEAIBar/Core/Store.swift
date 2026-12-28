@@ -102,6 +102,7 @@ final class Store: ObservableObject {
         // Only the real reader has a real spool behind it; an injected one is polled.
         self.spool = spool ?? (readEvents == nil ? HookProvider.spool : nil)
         self.lastActivity = lastActivity
+        snapshot.logsRead = false
     }
     private var timer: Timer?
     private var settleTimer: Timer?
@@ -227,15 +228,18 @@ final class Store: ObservableObject {
             // Record what every window reads before anything downstream looks at them, so the
             // pace they report is measured rather than averaged over the whole window.
             snap.windows = await observe(snap.windows)
+            // The first pass over the logs reads all of them: nineteen gigabytes took fifty seconds.
+            // Codex and the rest are in hand by now, and used to wait behind it.
+            if !snapshot.logsRead, sweep == sweepVersion {
+                var early = withClaude(snap)
+                early.logsRead = false
+                snapshot = early
+                onSnapshot?(early)
+            }
             let local = await readLocal(Prefs.shared.trophyRange, subscription())
             snap.trophy = local.trophy
             snap.contextPercent = local.context
-            snap.windows += snapshot.windows(of: .claude)
-            snap.claudeDetails = snapshot.claudeDetails
-            snap.plans[.claude] = snapshot.plans[.claude]
-            snap.stale = snapshot.stale
-            snap.events = snapshot.events
-            snap.updatedAt = Date()
+            snap = withClaude(snap)
 
             // "Something is happening" is what keeps the fast cadence alive: a session event,
             // or a turn that landed in the last few minutes. Not the context reading — that
@@ -249,6 +253,18 @@ final class Store: ObservableObject {
             onSnapshot?(snap)
             dispatchAlerts()
         }
+    }
+
+    /// A sweep's own readings, with what arrives by other roads as it stands at this moment.
+    private func withClaude(_ sweep: Snapshot) -> Snapshot {
+        var snap = sweep
+        snap.windows += snapshot.windows(of: .claude)
+        snap.claudeDetails = snapshot.claudeDetails
+        snap.plans[.claude] = snapshot.plans[.claude]
+        snap.stale = snapshot.stale
+        snap.events = snapshot.events
+        snap.updatedAt = Date()
+        return snap
     }
 
     /// Claude publishes independently of slow providers and transcript statistics.

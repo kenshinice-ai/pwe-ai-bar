@@ -225,6 +225,9 @@ struct Snapshot {
     var contextPercent: Double?
     var events: [AgentEvent] = []
     var trophy: Trophy = Trophy()
+    /// False until this launch has been through the session logs once. Until then the trophy figures
+    /// and the context are not nought, they are unknown.
+    var logsRead = true
     var stale: Bool = false          // last fetch failed or was rate-limited; showing old numbers
     var updatedAt: Date = .init()
 

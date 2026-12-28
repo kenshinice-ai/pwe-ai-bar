@@ -390,5 +390,16 @@ private struct TrophyWindow: View {
     var onRangeChange: (TrophyRange) -> Void
     var body: some View {
         TrophyView(trophy: store.snapshot.trophy, onRangeChange: onRangeChange)
+            .overlay {
+                if !store.snapshot.logsRead {
+                    VStack(spacing: Theme.s3) {
+                        ProgressView().controlSize(.small)
+                        Text(L("panel.readingLogs", "Reading this Mac's session logs…"))
+                            .font(Theme.sans(12)).foregroundStyle(Theme.text2)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+                }
+            }
     }
 }

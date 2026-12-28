@@ -38,6 +38,34 @@ final class StoreTests: XCTestCase {
         try await Task.sleep(nanoseconds: 650_000_000)
     }
 
+    /// The first pass over the logs can take most of a minute. Codex is known long before that.
+    @MainActor func testEveryQuotaShowsBeforeTheLogsAreRead() async throws {
+        let space = try TestSpace(); let clock = TestClock(); let credential = FakeCredential()
+        let gate = AsyncStream<Void>.makeStream()
+        let p = provider(space, clock: clock, credential: credential,
+                         http: HTTPStub([(200, #"{"five_hour":{"utilization":7}}"#, [:])]))
+        var trophy = Trophy(); trophy.days = 3
+        let store = Store(claude: p, rules: RuleEngine(defaults: space.defaults, away: { false }, remaining: { true }),
+                          readEvents: { [] },
+                          readLocal: { _, _ in
+                              for await _ in gate.stream { break }
+                              return .init(trophy: trophy, context: 12, lastTurnAt: nil)
+                          },
+                          readCodex: { ([QuotaWindow(id: "codex_300", provider: .codex, channel: .codex, title: "t", percent: 40)], "plus", .init()) },
+                          deliver: { _ in false }, tracks: { (true, true) }, tracksExtra: { _ in false }, observe: { $0 })
+        store.refresh()
+        for _ in 0..<100 where store.snapshot.windows(of: .codex).isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(store.snapshot.windows(of: .codex).first?.percent, 40)
+        XCTAssertEqual(store.snapshot.windows(of: .claude).first?.percent, 7)
+        XCTAssertFalse(store.snapshot.logsRead, "and the figures from the logs are still unknown, not nought")
+        gate.continuation.yield()
+        for _ in 0..<100 where !store.snapshot.logsRead { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(store.snapshot.logsRead)
+        XCTAssertEqual(store.snapshot.trophy.days, 3)
+        XCTAssertEqual(store.snapshot.windows.count, 2, "published twice, not added twice")
+        store.stop()
+    }
+
     @MainActor func testHookEventReachesDeliveryWhileQuotaRequestIsSuspended() async throws {
         let space = try TestSpace(); let credential = FakeCredential(); let suspended = SuspendedHTTP()
         let p = ClaudeProvider(defaults: space.defaults, cacheURL: space.root.appendingPathComponent("quota.json"),
