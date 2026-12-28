@@ -401,7 +401,8 @@ final class Store: ObservableObject {
     /// piece of news, not nine, and this app has already learned what happens to an endpoint
     /// asked 1,440 times a day.
     private func scheduleSettle() {
-        guard settleTimer == nil, Date().timeIntervalSince(lastSettleAt) > 90 else { return }
+        guard settleTimer == nil, Self.settles(fixed: Prefs.shared.refreshInterval.seconds,
+                                               sinceLast: Date().timeIntervalSince(lastSettleAt)) else { return }
         let t = Timer(timeInterval: 25, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -412,6 +413,13 @@ final class Store: ObservableObject {
         }
         RunLoop.main.add(t, forMode: .common)
         settleTimer = t
+    }
+
+    /// Somebody who chose every 5 or 15 minutes was asked for more often than that whenever a turn
+    /// ended. Their choice stands. "Every minute" keeps it: this comes no oftener than that, and
+    /// without it Claude's own figure would move every five minutes at best.
+    nonisolated static func settles(fixed: TimeInterval?, sinceLast: TimeInterval) -> Bool {
+        sinceLast > 90 && (fixed ?? 0) <= 90
     }
 
     private func dispatchAlerts() {

@@ -38,6 +38,15 @@ final class StoreTests: XCTestCase {
         try await Task.sleep(nanoseconds: 650_000_000)
     }
 
+    /// Twenty finished turns in an hour, three minutes apart.
+    func testAFixedIntervalIsNotHurriedByTurns() {
+        for fixed in [300.0, 900] { XCTAssertFalse(Store.settles(fixed: fixed, sinceLast: 180)) }
+        for fixed in [nil, 60.0] {
+            XCTAssertTrue(Store.settles(fixed: fixed, sinceLast: 180))
+            XCTAssertFalse(Store.settles(fixed: fixed, sinceLast: 60))
+        }
+    }
+
     /// The first pass over the logs can take most of a minute. Codex is known long before that.
     @MainActor func testEveryQuotaShowsBeforeTheLogsAreRead() async throws {
         let space = try TestSpace(); let clock = TestClock(); let credential = FakeCredential()
