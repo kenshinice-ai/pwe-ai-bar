@@ -51,7 +51,9 @@ final class ForecastFuzzTests: XCTestCase {
                                 isStale: Bool.random(using: &rng),
                                 confirmedExhausted: Double.random(in: 0...1, using: &rng) < 0.05,
                                 windowLength: length)
-            w.samples = samples.map { History.Sample(at: now.addingTimeInterval($0.0), percent: $0.1) }
+            w.step = Bool.random(using: &rng) ? 1 : 0.1
+            let steps = samples.map { _ in Bool.random(using: &rng) ? 1.0 : 0.1 }
+            w.samples = zip(samples, steps).map { History.Sample(at: now.addingTimeInterval($0.0), percent: $0.1, step: $1) }
             let f = w.forecast(at: now)
             // exercise every formatter
             _ = f.spoken; _ = f.verdictText; _ = f.paceText; _ = f.headingLeft

@@ -18,6 +18,9 @@ actor History {
     struct Sample: Codable, Equatable {
         let at: Date
         let percent: Double
+        /// The window's `step` when this was read. A record from before 1.7.2 does not say, and is
+        /// taken as a whole number: the width that cannot be wrong.
+        var step: Double = 1
     }
 
     /// Past this the oldest go first. It was fifty, which at a sample a minute is fifty minutes —
@@ -102,10 +105,10 @@ actor History {
                 // Replaying a cached reading is not a new observation, however long ago the
                 // last one was recorded. Only a genuinely newer observation earns a sample.
                 if date.timeIntervalSince(last.at) >= Self.quiet(window) || abs(percent - last.percent) >= 0.5 {
-                    ring.append(Sample(at: window.observedAt, percent: percent))
+                    ring.append(Sample(at: window.observedAt, percent: percent, step: window.step))
                 }
             } else {
-                ring.append(Sample(at: window.observedAt, percent: percent))
+                ring.append(Sample(at: window.observedAt, percent: percent, step: window.step))
             }
             if ring.count > Self.cap { ring.removeFirst(ring.count - Self.cap) }
 
@@ -147,7 +150,7 @@ actor History {
             samples[key] = Self.merge(samples[key] ?? [], theirs)
         }
         let payload = samples.mapValues { ring in
-            ring.map { ["at": $0.at.timeIntervalSince1970, "percent": $0.percent] }
+            ring.map { ["at": $0.at.timeIntervalSince1970, "percent": $0.percent, "step": $0.step] }
         }
         guard let data = try? JSONSerialization.data(withJSONObject: ["version": 1, "windows": payload])
         else { return }
@@ -190,7 +193,8 @@ actor History {
                 let stamp = Date(timeIntervalSince1970: at)
                 // A sample from the future is a clock that moved, not a reading.
                 guard stamp <= date, date.timeIntervalSince(stamp) < 8 * 86400 else { return nil }
-                return Sample(at: stamp, percent: percent)
+                let step = (row["step"] as? Double).flatMap { (0.01...1).contains($0) ? $0 : nil } ?? 1
+                return Sample(at: stamp, percent: percent, step: step)
             }.sorted { $0.at < $1.at }
             if !ring.isEmpty { out[key] = Array(ring.suffix(Self.cap)) }
         }

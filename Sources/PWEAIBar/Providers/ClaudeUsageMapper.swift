@@ -150,13 +150,19 @@ enum ClaudeUsageMapper {
         return node[key]
     }
 
+    /// How far the figure `precise` picked can be from the true one.
+    static func step(_ node: [String: Any], _ key: String) -> Double {
+        ClaudeValue.number(node[key + "_precise"]) == nil ? 1 : 0.1
+    }
+
     static func map(_ root: [String: Any], at now: Date) throws -> Result {
         var rows: [String: QuotaWindow] = [:]
         for key in root.keys.sorted() where key == "five_hour" || key == "seven_day" || key.hasPrefix("seven_day_") {
             guard let node = root[key] as? [String: Any] else { continue }
             let channel: Channel = key == "five_hour" ? .session : key == "seven_day" ? .week : .other
-            guard let row = try window(id: key, title: title(key), channel: channel, node: node,
+            guard var row = try window(id: key, title: title(key), channel: channel, node: node,
                                        percentage: precise(node, "utilization"), now: now) else { continue }
+            row.step = step(node, "utilization")
             rows[key] = row
         }
         for node in root["limits"] as? [[String: Any]] ?? [] {
@@ -175,21 +181,21 @@ enum ClaudeUsageMapper {
                 label = name.map { String(format: L("channel.weekScoped", "Weekly · %@"), $0) } ?? title(kind)
                 channel = .other
             }
-            guard let row = try window(id: id, title: label, channel: channel, node: node,
+            guard var row = try window(id: id, title: label, channel: channel, node: node,
                                        percentage: precise(node, "percent"), now: now) else { continue }
+            row.step = step(node, "percent")
             if var existing = rows[id] {
                 // The same window reported twice, once perhaps to a tenth and once whole: within
                 // the rounding they agree, and the finer figure is kept. Beyond it they conflict.
                 if let a = existing.percent, let b = row.percent, abs(a - b) > 0.5 + 0.001 {
                     throw Failure.conflictingWindows
                 }
-                if let a = existing.percent, let b = row.percent, a == a.rounded(), b != b.rounded() {
-                    existing.percent = b
+                if row.percent != nil, existing.percent == nil || row.step < existing.step {
+                    existing.percent = row.percent; existing.step = row.step
                 }
                 if let a = existing.resetsAt, let b = row.resetsAt, abs(a.timeIntervalSince(b)) > 1 {
                     throw Failure.conflictingWindows
                 }
-                existing.percent = existing.percent ?? row.percent
                 existing.resetsAt = existing.resetsAt ?? row.resetsAt
                 existing.severity = row.severity; existing.gradedBy = row.gradedBy
                 existing.isActive = row.isActive

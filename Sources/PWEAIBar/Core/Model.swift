@@ -69,6 +69,10 @@ struct QuotaWindow: Identifiable {
             && (resetsAt.map { $0 > now } ?? true)
     }
 
+    /// How far the true figure can be from `percent`, in percent: one for a whole number, a tenth for
+    /// Claude's finer field. Said by whoever read it, because 47 looks the same either way.
+    var step: Double = 1
+
     /// What this window has actually read, most recent last. Empty until `History` has seen it
     /// more than once; nothing downstream may require it.
     var samples: [History.Sample] = []

@@ -7,8 +7,8 @@ import Foundation
 /// inventing precision the readings do not carry.
 ///
 /// Three things make that possible, and they are all consequences of one observation:
-/// **the readings are integers.** Claude's `utilization` and Codex's `usedPercent` both arrive
-/// as whole percents, and the recorded history on a real machine shows long flat stretches at
+/// **the readings come in steps.** Codex's `usedPercent` is a whole percent and Claude's finer
+/// field a tenth of one, and the recorded history on a real machine shows long flat stretches at
 /// a single value. The error is not noise, it is quantisation — so a regression, an EWMA or a
 /// Kalman filter would all be spending their effort averaging away an ε that does not exist.
 ///
@@ -197,11 +197,13 @@ struct Forecast: Equatable {
     /// `low` and `high` bound the true rate rather than estimating it. A reading of `p` means the
     /// true value is somewhere within one step of `p` — which holds whether the provider rounds
     /// or truncates — so a change of `Δp` over `S` hours is a true change strictly inside
-    /// `(Δp − 1, Δp + 1)`, and dividing by `S` carries that straight through.
+    /// `(Δp − s, Δp + s)`, `s` being the coarser step of the two ends, and dividing by `S` carries
+    /// that straight through. `s` is one for Codex and a tenth for Claude. With one for both, a
+    /// week burning 0.6 %/h, which runs out an hour early, was too close to call until its last day.
     ///
     /// Three consequences fall out of the one formula, and all three are wanted:
     ///
-    ///   * A flat stretch gives `[0, 1/S]`: no lower bound at all, and an upper bound that gets
+    ///   * A flat stretch gives `[0, s/S]`: no lower bound at all, and an upper bound that gets
     ///     tighter the longer nothing happens. That is the correct reading of "nothing moved" —
     ///     it is evidence of slowness, not absence of evidence.
     ///   * A single step gives a lower bound of zero, so one step can never license "you will
@@ -241,13 +243,14 @@ struct Forecast: Equatable {
             // input is an estimator with a hole in it.
             if span >= shortestSpan, climb >= 0 {
                 let hours = span / 3600
-                return (Rate(low: max(0, climb - 1) / hours, high: (climb + 1) / hours),
+                let step = max(first.step, last.step)
+                return (Rate(low: max(0, climb - step) / hours, high: (climb + step) / hours),
                         .samples(span: span), nil, horizon)
             }
         }
 
         // The fallback answers a different question and is labelled as one everywhere it shows.
-        // Its own bracket comes from the same quantisation: the percentage is an integer too.
+        // Its own bracket comes from the same quantisation, at one end only: the window opened at nought.
         guard let length = w.windowLength, let start = w.windowStart(at: now) else {
             return (nil, nil, w.windowLength == nil ? .noWindowLength : .noSamples, horizon)
         }
@@ -257,7 +260,7 @@ struct Forecast: Equatable {
             return (nil, nil, .tooEarlyInWindow, horizon)
         }
         let hours = elapsed / 3600
-        return (Rate(low: max(0, percent - 1) / hours, high: (percent + 1) / hours),
+        return (Rate(low: max(0, percent - w.step) / hours, high: (percent + w.step) / hours),
                 .windowAverage(elapsed: elapsed),
                 nil, horizon)
     }

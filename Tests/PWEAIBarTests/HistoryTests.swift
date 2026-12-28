@@ -380,4 +380,19 @@ final class HistoryTests: XCTestCase {
         out = await History(url: url, now: { clock }).observe([now])
         XCTAssertEqual(out.first?.samples.count, 5)
     }
+
+    func testHowFineAReadingWasIsKeptAndAnOldRecordCountsAsWhole() async throws {
+        let space = try TestSpace(); let url = space.root.appendingPathComponent("h.json")
+        var clock = origin.addingTimeInterval(1200)
+        let old: [String: Any] = ["version": 1, "windows": ["claude:five_hour": [["at": origin.timeIntervalSince1970, "percent": 10]]]]
+        try JSONSerialization.data(withJSONObject: old).write(to: url)
+        let history = History(url: url, now: { clock })
+        var fine = window(11.3, at: clock); fine.step = 0.1
+        _ = await history.observe([fine])
+        await history.flush(force: true)
+        clock.addTimeInterval(600)
+        var next = window(12.1, at: clock); next.step = 0.1
+        let out = await History(url: url, now: { clock }).observe([next])
+        XCTAssertEqual(out.first?.samples.map(\.step), [1, 0.1, 0.1])
+    }
 }

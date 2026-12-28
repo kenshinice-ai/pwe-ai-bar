@@ -67,8 +67,8 @@ Codex 报整数百分比，Claude 报到 0.1%，长时间的平台期是常态�
 取而代之的是两条界，跨度 *S* 小时：
 
 ```
-rate.low  = max(0, Δp − 1) / S
-rate.high = (Δp + 1) / S
+rate.low  = max(0, Δp − s) / S        Codex 的 s 是 1，Claude 的是 0.1
+rate.high = (Δp + s) / S
 ```
 
 一个式子，三个想要的性质。平台期只给上界，于是有续航的**下**界 ——

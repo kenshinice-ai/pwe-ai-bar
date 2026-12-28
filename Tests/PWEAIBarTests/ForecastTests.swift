@@ -286,4 +286,36 @@ final class ForecastTests: XCTestCase {
                                      "a floor that rounds up is not a floor")
         }
     }
+
+    /// A week burned evenly, looked at a day in. Even pace runs out at 0.595 %/h. Claude's tenths are
+    /// enough to say which side 0.6 is on; whole numbers are not, and saying so is right for Codex.
+    func testATenthOfAPercentSettlesWhatAWholeOneCannot() {
+        func verdict(_ rate: Double, step: Double) -> Forecast.Verdict {
+            let age = 24.0
+            var w = window(percent: rate * age, resetIn: (168 - age) * 3600, length: 168 * 3600)
+            w.step = step
+            w.samples = stride(from: 0, through: age, by: 1.0 / 6).map {
+                History.Sample(at: now.addingTimeInterval(($0 - age) * 3600),
+                               percent: (rate * $0 * 10).rounded() / 10, step: step)
+            }
+            return w.forecast(at: now).verdict
+        }
+        for step in [1, 0.1] {
+            guard case .makesIt = verdict(0.5, step: step) else { return XCTFail("0.5 at \(step)") }
+            guard case .fallsShort = verdict(0.7, step: step) else { return XCTFail("0.7 at \(step)") }
+        }
+        XCTAssertEqual(verdict(0.6, step: 1), .tooClose)
+        guard case .fallsShort = verdict(0.6, step: 0.1) else { return XCTFail("0.6 in tenths") }
+    }
+
+    /// One coarse end makes the whole stretch coarse: that is the day somebody updates from 1.7.1.
+    func testTheCoarserEndDecides() throws {
+        var w = window(percent: 12, resetIn: 3 * 3600)
+        w.step = 0.1
+        w.samples = [History.Sample(at: now.addingTimeInterval(-1800), percent: 10),
+                     History.Sample(at: now, percent: 12, step: 0.1)]
+        XCTAssertEqual(try XCTUnwrap(w.forecast(at: now).rate).high, 6, accuracy: 0.001)
+        w.samples[0].step = 0.1
+        XCTAssertEqual(try XCTUnwrap(w.forecast(at: now).rate).high, 4.2, accuracy: 0.001)
+    }
 }

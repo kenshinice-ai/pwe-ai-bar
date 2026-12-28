@@ -73,8 +73,8 @@ EWMA and no Kalman filter: all three would be averaging an ε that does not exis
 instead, over a span of *S* hours:
 
 ```
-rate.low  = max(0, Δp − 1) / S
-rate.high = (Δp + 1) / S
+rate.low  = max(0, Δp − s) / S        s = 1 for Codex, 0.1 for Claude
+rate.high = (Δp + s) / S
 ```
 
 One expression, three properties worth having. A plateau yields only an upper bound, which gives a
