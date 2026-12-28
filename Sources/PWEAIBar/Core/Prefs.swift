@@ -28,6 +28,17 @@ enum AlertPlacement: String, CaseIterable, Identifiable {
          L("place.center", "Notification Centre")][index]
     }
     private var index: Int { ["menubar": 0, "notch": 1, "center": 2][rawValue]! }
+
+    /// Whether alerts go to macOS at all. Until 1.7.2 they always did, whichever of these was picked.
+    var notifies: Bool { self != .menubar }
+
+    var explanation: String {
+        switch self {
+        case .menubar: return L("place.menubar.note", "The menu bar changes and nothing else happens: no banner, no sound.")
+        case .notch: return L("place.notch.note", "A session waiting on you drops down from the notch. Every alert is a macOS notification too.")
+        case .center: return L("place.center.note", "Every alert is a macOS notification.")
+        }
+    }
 }
 
 /// How often to ask. `automatic` is the app's own cadence — 20 s while you are working, 5 min
@@ -197,9 +208,17 @@ final class Prefs: ObservableObject {
         menuBarMode = MenuBarMode(rawValue: d.string(forKey: "menuBarMode") ?? "") ?? .full
         panelMode   = PanelMode(rawValue: d.string(forKey: "panelMode") ?? "") ?? .standard
         focusProvider = d.string(forKey: "focusProvider") ?? ""
-        let saved = AlertPlacement(rawValue: d.string(forKey: "placement") ?? "") ?? .menubar
+        var saved = AlertPlacement(rawValue: d.string(forKey: "placement") ?? "") ?? .center
+        // "Menu bar" used to notify like the rest, and it was the default. So somebody on it has been
+        // getting notifications and never asked to stop: they go on getting them, under the name that
+        // says so. Once, because from here on picking the menu bar means it.
+        if d.object(forKey: "placementMeansIt") == nil {
+            if saved == .menubar { saved = .center }
+            d.set(true, forKey: "placementMeansIt")
+            d.set(saved.rawValue, forKey: "placement")
+        }
         // A setting carried over from a Mac that had a notch would silently deliver nothing here.
-        placement = (saved == .notch && !Prefs.hasNotch) ? .menubar : saved
+        placement = (saved == .notch && !Prefs.hasNotch) ? .center : saved
         if let saved = d.array(forKey: "tracked") as? [String] {
             tracked = Set(saved)
         } else {

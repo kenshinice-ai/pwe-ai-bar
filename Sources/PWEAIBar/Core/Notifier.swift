@@ -77,6 +77,9 @@ final class Notifier: NSObject, ObservableObject, UNUserNotificationCenterDelega
                 NotchWindow.shared.flash(title: a.title, body: a.body)
             }
         }
+        // Asked for the menu bar alone: it has changed already. Taken as delivered, and nobody is
+        // asked for a permission this choice does not need.
+        guard p.placement.notifies else { return true }
         switch await ensureAuthorised() {
         case .granted: break
         // Nothing will ever accept this one. Keeping it queued for a day of one-minute retries

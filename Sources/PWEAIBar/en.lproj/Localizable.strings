@@ -184,8 +184,11 @@
 "panel.waiting.one" = "Waiting on your reply";
 "panel.waiting.provider" = "%@ is waiting on your reply";
 "place.center" = "Notification Centre";
+"place.center.note" = "Every alert is a macOS notification.";
 "place.menubar" = "Menu bar";
+"place.menubar.note" = "The menu bar changes and nothing else happens: no banner, no sound.";
 "place.notch" = "Notch";
+"place.notch.note" = "A session waiting on you drops down from the notch. Every alert is a macOS notification too.";
 "pricing.subscription" = "Subscription";
 "probe.balance" = "Prepaid balance";
 "probe.credConfig" = "credential configuration";

@@ -159,6 +159,7 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented).labelsHidden()
+                        note(prefs.placement.explanation)
 
                         if !Prefs.hasNotch {
                             note(L("settings.noNotch", "This Mac has no camera housing, so that option is unavailable."))

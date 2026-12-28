@@ -338,3 +338,6 @@
 "panel.readingLogs" = "正在读本机的会话日志…";
 "window.panel.hint" = "这个 app 住在菜单栏里，时钟旁边。菜单栏满了，macOS 会把图标藏到刘海后面。";
 "window.panel.compact" = "让它窄一点";
+"place.menubar.note" = "只有菜单栏会变，没有横幅，也没有声音。";
+"place.notch.note" = "有会话在等你时，从刘海落下来。每条提醒同时也是系统通知。";
+"place.center.note" = "每条提醒都是系统通知。";
