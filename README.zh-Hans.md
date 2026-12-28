@@ -187,7 +187,7 @@ open "build/PWE AI Bar.app"
 本机构建是 ad-hoc 或 Apple Development 签名，只能在本机跑；
 分发用的 Developer ID 签名与公证在发版机上完成。
 
-要动代码请先读 **[docs/HANDOFF.md](docs/HANDOFF.md)** —— 里面写了三处不显然的机制
+要动代码请先读 **[docs/MECHANISMS.md](docs/MECHANISMS.md)** —— 里面写了三处不显然的机制
 （为什么不弹钥匙串框、为什么对 Claude Code 的登录只读不续期、为什么速率是区间），
 以及每一条「上一版为什么错」。设计方案全文在 [docs/design.html](docs/design.html)。
 

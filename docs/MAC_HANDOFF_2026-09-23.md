@@ -1,7 +1,7 @@
 # 在 Mac 上接手：2026-09-23 这一轮修复
 
 分支 `claude/token-monitor-optimization-iitxj3`，基于 `main` 的 1.5.0，**未发版**。
-改了什么、为什么改，见 `HANDOFF.md` 的「2026-09-23 这一轮」。这份只讲**到了 Mac 上要做什么**。
+改了什么、为什么改，见 `history/HANDOFF_2026-12-23.md` 的「2026-09-23 这一轮」。这份只讲**到了 Mac 上要做什么**。
 
 **CI 已绿**（2026-09-23，`macos-15`，提交 `ef64465`）：loccheck、钩子脚本一致、`swift build`、`swift test`
 **212 个全过**。其中 `WatcherRuntimeTests` 在 CI 那台真 Mac 上起了**真的** FSEvents 流和 kqueue：

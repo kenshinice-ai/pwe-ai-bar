@@ -222,7 +222,7 @@ compiled and fails on a key used in the sources but missing from `zh-Hans.lproj`
 nothing uses any more, and on one key given two different English texts. English lives at each call
 site and `en.lproj` is generated from it, so drift is possible in one direction only.
 
-Before changing anything, read **[docs/HANDOFF.md](docs/HANDOFF.md)** — it covers the mechanisms
+Before changing anything, read **[docs/MECHANISMS.md](docs/MECHANISMS.md)** — it covers the mechanisms
 that are not obvious from the code (why no keychain dialog appears, why the Claude Code login
 is only read and never renewed, why the rate is an interval, and how the localisation fails *silently* if you move
 one directory), and for each of them, what the previous version got wrong. The full design document

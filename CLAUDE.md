@@ -1,6 +1,6 @@
 # PWE AI Bar — 会话约定
 
-项目事实、机制和约定在 `docs/HANDOFF.md`；整组约定在上一级 `07 TOOLS/CLAUDE.md`。本文件只放写作规则和术语表。
+现状和约定在 `docs/HANDOFF.md`，机制在 `docs/MECHANISMS.md`，发版步骤在 `docs/RELEASE.md`；整组约定在上一级 `07 TOOLS/CLAUDE.md`。本文件只放写作规则和术语表。
 
 ## 写作规则 · STE-lite v1
 
@@ -26,7 +26,7 @@
 旧文档不批量改写。你改哪一节，就按规则整理哪一节。
 
 ## 本仓库的范围
-- 适用：`docs/HANDOFF.md`、`docs/MAC_HANDOFF_*.md`、`docs/BRIEF_*.md`。
+- 适用：`docs/HANDOFF.md`、`docs/MECHANISMS.md`、`docs/RELEASE.md`、`docs/reviews/`、`docs/MAC_HANDOFF_*.md`、`docs/BRIEF_*.md`。
 - 不适用：`README*.md`（给客户的）、`docs/history/`（历史，留档不再维护）。
 
 ## 术语表
