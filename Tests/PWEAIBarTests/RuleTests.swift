@@ -286,4 +286,96 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(rules.evaluate(snap).map(\.kind), [.reset],
                        "the promise was made under the old key and must still be kept")
     }
+
+    /// A rule engine for somebody at a desk: `touched` is when they last used the Mac.
+    @MainActor private func desk(_ space: TestSpace, _ clock: TestClock, _ touched: TestClock) -> RuleEngine {
+        touched.date = clock.date
+        return RuleEngine(defaults: space.defaults, now: { clock.date },
+                          idle: { clock.date.timeIntervalSince(touched.date) }, remaining: { true })
+    }
+
+    /// You stand up, and two minutes later it asks. At that moment you still count as here, and that
+    /// moment used to be the only one anybody looked at.
+    @MainActor func testAQuestionReachesThePhoneOnceYouTurnOutToHaveLeft() async throws {
+        let space = try TestSpace(); let clock = TestClock(), touched = TestClock()
+        let rules = desk(space, clock, touched)
+        var snap = Snapshot()
+        clock.date.addTimeInterval(120)
+        snap.events = [event(at: clock.date, id: "one")]
+        rules.evaluate(snap).forEach(rules.acknowledge)
+        XCTAssertTrue(rules.duePushes().isEmpty, "two minutes without a key is not away")
+
+        clock.date.addTimeInterval(200)
+        // The app restarts in between: what is owed is kept.
+        let restarted = RuleEngine(defaults: space.defaults, now: { clock.date },
+                                   idle: { clock.date.timeIntervalSince(touched.date) }, remaining: { true })
+        XCTAssertTrue(restarted.evaluate(snap).isEmpty, "macOS has already taken it")
+        XCTAssertEqual(restarted.duePushes().map(\.kind), [.waiting])
+        for _ in 0..<100 {
+            clock.date.addTimeInterval(10)
+            _ = restarted.evaluate(snap)
+            XCTAssertTrue(restarted.duePushes().isEmpty, "once is enough")
+        }
+    }
+
+    @MainActor func testAnAnsweredQuestionNeverReachesThePhone() async throws {
+        let space = try TestSpace(); let clock = TestClock(), touched = TestClock()
+        let rules = desk(space, clock, touched)
+        var snap = Snapshot()
+        snap.events = [event(at: clock.date, id: "one")]
+        rules.evaluate(snap).forEach(rules.acknowledge)
+        clock.date.addTimeInterval(60); touched.date = clock.date
+        snap.events = [event(kind: .answered, at: clock.date, id: "two")]
+        _ = rules.evaluate(snap)
+        clock.date.addTimeInterval(400)
+        _ = rules.evaluate(snap)
+        XCTAssertTrue(rules.duePushes().isEmpty)
+    }
+
+    /// Walk away while it works, and it finishes a minute later. That is the turn worth hearing about.
+    @MainActor func testAFinishedTurnIsNewsOnlyIfYouHadAlreadyLeft() async throws {
+        let space = try TestSpace(); let clock = TestClock(), touched = TestClock()
+        let rules = desk(space, clock, touched)
+        var snap = Snapshot()
+        clock.date.addTimeInterval(60)
+        snap.events = [event("left", kind: .finished, at: clock.date, id: "one")]
+        XCTAssertTrue(rules.evaluate(snap).isEmpty, "nobody is known to be away yet")
+        clock.date.addTimeInterval(250)
+        let late = rules.evaluate(snap)
+        XCTAssertEqual(late.map(\.kind), [.finished])
+        XCTAssertEqual(rules.duePushes().map(\.kind), [.finished])
+        late.forEach(rules.acknowledge)
+        clock.date.addTimeInterval(10)
+        XCTAssertTrue(rules.evaluate(snap).isEmpty)
+
+        // Here when it ended, gone afterwards: they have seen it.
+        touched.date = clock.date
+        snap.events = [event("here", kind: .finished, at: clock.date, id: "two")]
+        XCTAssertTrue(rules.evaluate(snap).isEmpty)
+        clock.date.addTimeInterval(20); touched.date = clock.date
+        XCTAssertTrue(rules.evaluate(snap).isEmpty)
+        clock.date.addTimeInterval(400)
+        XCTAssertTrue(rules.evaluate(snap).isEmpty)
+        XCTAssertTrue(rules.duePushes().isEmpty)
+    }
+
+    /// Everything else goes to the phone only if nobody has touched the Mac since it was said here.
+    @MainActor func testAQuotaWarningSomebodySawStaysOffThePhone() async throws {
+        for seen in [true, false] {
+            let space = try TestSpace(); let clock = TestClock(), touched = TestClock()
+            let rules = desk(space, clock, touched)
+            var snap = Snapshot()
+            func read(_ pct: Double) {
+                snap.windows = [QuotaWindow(id: "codex", provider: .codex, channel: .codex, title: "quota",
+                                            percent: pct, observedAt: clock.date)]
+            }
+            read(10); _ = rules.evaluate(snap)
+            clock.date.addTimeInterval(60)
+            read(96); rules.evaluate(snap).forEach(rules.acknowledge)
+            clock.date.addTimeInterval(10)
+            if seen { touched.date = clock.date }
+            clock.date.addTimeInterval(320)
+            XCTAssertEqual(rules.duePushes().map(\.kind), seen ? [] : [.threshold])
+        }
+    }
 }

@@ -38,7 +38,7 @@ final class PanelHeightTests: XCTestCase {
                           readEvents: { [] },
                           readLocal: { _, _ in .init(trophy: Trophy(), context: nil, lastTurnAt: nil) },
                           readCodex: { ([], nil, .init()) },
-                          deliver: { _, _ in XCTFail("Measuring must not notify"); return false },
+                          deliver: { _ in XCTFail("Measuring must not notify"); return false },
                           tracks: { (false, false) })
 
         var snap = Snapshot()

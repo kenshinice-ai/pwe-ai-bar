@@ -33,17 +33,29 @@ final class RuleEngine {
         /// the app was restarting had no "before" to be compared against, and the one alert
         /// worth sending was the one that could never fire.
         var memory: [String: Memory] = [:]
+        /// Alerts that have not gone to the phone, because nobody was away yet. Kept apart from the
+        /// outbox: macOS taking a notification says nothing about whether anyone was there to see it.
+        /// Optional, like `held`, so a state saved before they existed still decodes.
+        var owed: [String: Alert]? = nil
+        /// Finished turns that ended while somebody was still there, by when they ended.
+        var held: [String: Date]? = nil
     }
     private var state: State
     private let defaults: UserDefaults
     private let now: () -> Date
     private let away: () -> Bool
+    /// Seconds since anybody touched the keyboard or the mouse.
+    private let idle: () -> TimeInterval
     private let remaining: () -> Bool
 
     init(defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
-         away: @escaping () -> Bool = RuleEngine.systemIsAway,
+         away: (() -> Bool)? = nil, idle: (() -> TimeInterval)? = nil,
          remaining: (() -> Bool)? = nil) {
-        self.defaults = defaults; self.now = now; self.away = away
+        // An injected `away` with no `idle` means: away since forever, or just touched.
+        let idle: () -> TimeInterval = idle
+            ?? away.map { gone in { gone() ? TimeInterval.infinity : 0 } } ?? RuleEngine.systemIdle
+        self.defaults = defaults; self.now = now; self.idle = idle
+        self.away = away ?? { idle() > RuleEngine.awayAfter }
         self.remaining = remaining ?? { Prefs.shared.showRemaining }
         if let data = defaults.data(forKey: "alertStateV2"),
            let saved = try? JSONDecoder().decode(State.self, from: data) {
@@ -55,11 +67,13 @@ final class RuleEngine {
         }
     }
 
-    nonisolated static func systemIsAway() -> Bool {
+    /// Five minutes without a key or a pointer.
+    nonisolated static let awayAfter: TimeInterval = 300
+
+    nonisolated static func systemIdle() -> TimeInterval {
         let types: [CGEventType] = CGEventType(rawValue: ~0).map { [$0] }
             ?? [.mouseMoved, .keyDown, .scrollWheel]
-        return (types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
-            .min() ?? 0) > 300
+        return types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
     }
     var isAway: Bool { away() }
 
@@ -71,6 +85,7 @@ final class RuleEngine {
             let topic = "\(alert.kind.rawValue):\(alert.subject)"
             if quiet, let last = state.lastFired[topic], date.timeIntervalSince(last) < 900 { return }
             state.outbox[alert.id] = alert
+            state.owed = (state.owed ?? [:]).merging([alert.id: alert]) { old, _ in old }
             state.lastFired[topic] = date
             changed = true
         }
@@ -145,6 +160,22 @@ final class RuleEngine {
                 && [.waiting, .finished, .failed].contains(alert.kind) && id != "event:\(e.key)" {
                 state.outbox.removeValue(forKey: id); changed = true
             }
+            // Owed separately: it can outlast the outbox, which empties once macOS has taken it.
+            for (id, alert) in state.owed ?? [:] where alert.subject == subject
+                && [.waiting, .finished, .failed].contains(alert.kind) && id != "event:\(e.key)" {
+                state.owed?.removeValue(forKey: id); changed = true
+            }
+            // A turn that ended while somebody was still there. Away takes five minutes to show, so
+            // the moment it ended is too early to know: it is news once they turn out to have left
+            // before it ended, and not news if they have touched anything since.
+            if let ended = state.held?[e.key] {
+                let untouched = idle() >= date.timeIntervalSince(ended)
+                if !untouched || isAway { state.held?.removeValue(forKey: e.key); changed = true }
+                if untouched, isAway {
+                    enqueue(Alert(id: "event:\(e.key)", kind: .finished, title: L("alert.finished", "Task finished"),
+                                  body: e.text, provider: e.provider, urgent: false, subject: subject, createdAt: date))
+                }
+            }
             guard state.seenEvents[e.key] == nil, e.at <= date else { continue }
             state.seenEvents[e.key] = e.at; changed = true
             // Waiting remains actionable for its full lifetime, including after sleep/restart.
@@ -157,7 +188,7 @@ final class RuleEngine {
                 kind = .waiting
                 title = String(format: L("panel.waiting.provider", "%@ is waiting on your reply"), e.provider.name)
             case .finished:
-                guard isAway else { continue }
+                guard isAway else { state.held = (state.held ?? [:]).merging([e.key: e.at]) { $1 }; continue }
                 kind = .finished; title = L("alert.finished", "Task finished")
             case .failed: kind = .failed; title = L("alert.failed", "The session hit an error")
             case .answered: continue
@@ -180,6 +211,12 @@ final class RuleEngine {
         }
         if seen.count != state.seenEvents.count || pending.count != state.pendingResets.count
             || fired.count != state.lastFired.count || outbox.count != state.outbox.count { changed = true }
+        // A session that has moved on, or a log of events that no longer holds this one.
+        if let held = state.held {
+            let live = Set(snap.events.map(\.key))
+            state.held = held.filter { live.contains($0.key) && date.timeIntervalSince($0.value) < 3600 }
+            if state.held?.count != held.count { changed = true }
+        }
         state.seenEvents = seen; state.pendingResets = pending; state.lastFired = fired; state.outbox = outbox
         if changed { save() }
         return state.outbox.values.filter { alert in
@@ -193,6 +230,25 @@ final class RuleEngine {
                 return !(w.provider == .claude && snap.stale)
             }
         }.sorted { $0.createdAt == $1.createdAt ? $0.id < $1.id : $0.createdAt < $1.createdAt }
+    }
+
+    /// The alerts to send to the phone now, each handed over once.
+    ///
+    /// Asked on every tick rather than when an alert is born. Away is five minutes without a key, so
+    /// a question put two minutes after you stood up was looked at once, while you still counted as
+    /// here, and never went to the phone. A session that is waiting goes as soon as you count as
+    /// away. Anything else goes only if nobody has touched the Mac since it was said here.
+    func duePushes() -> [Alert] {
+        let date = now()
+        guard let owed = state.owed, !owed.isEmpty else { return [] }
+        var due: [Alert] = [], rest = owed
+        for (id, alert) in owed {
+            let age = date.timeIntervalSince(alert.createdAt)
+            if age > 1800 || (alert.kind != .waiting && idle() < age) { rest.removeValue(forKey: id) }
+            else if isAway { rest.removeValue(forKey: id); due.append(alert) }
+        }
+        if rest.count != owed.count { state.owed = rest; save() }
+        return due.sorted { $0.createdAt < $1.createdAt }
     }
 
     /// Acknowledgment means the OS accepted the notification, not that the human answered.

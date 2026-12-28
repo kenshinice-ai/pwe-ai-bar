@@ -27,7 +27,8 @@ final class Store: ObservableObject {
     private let readLocal: (TrophyRange, Subscription?) async -> Transcript.Result
     private let pricing = Pricing.load()
     private let readCodex: () async -> ([QuotaWindow], String?, CodexExtras)
-    private let deliver: (RuleEngine.Alert, Bool) async -> Bool
+    private let deliver: (RuleEngine.Alert) async -> Bool
+    private let push: (RuleEngine.Alert) -> Void
     private let tracks: () -> (claude: Bool, codex: Bool)
     private let tracksExtra: (Provider) -> Bool
     private let readExtras: ([Provider]) async -> ExtraStore.Result
@@ -62,7 +63,8 @@ final class Store: ObservableObject {
          readEvents: (() async -> [AgentEvent])? = nil,
          readLocal: ((TrophyRange, Subscription?) async -> Transcript.Result)? = nil,
          readCodex: (() async -> ([QuotaWindow], String?, CodexExtras))? = nil,
-         deliver: ((RuleEngine.Alert, Bool) async -> Bool)? = nil,
+         deliver: ((RuleEngine.Alert) async -> Bool)? = nil,
+         push: ((RuleEngine.Alert) -> Void)? = nil,
          tracks: (() -> (claude: Bool, codex: Bool))? = nil,
          tracksExtra: ((Provider) -> Bool)? = nil,
          readExtras: (([Provider]) async -> ExtraStore.Result)? = nil,
@@ -90,7 +92,8 @@ final class Store: ObservableObject {
                                                        subscription: sub, sources: sources)
             }
         }
-        self.deliver = deliver ?? { await Notifier.shared.deliver($0, away: $1) }
+        self.deliver = deliver ?? { await Notifier.shared.deliver($0) }
+        self.push = push ?? { alert in MainActor.assumeIsolated { Notifier.shared.push(alert) } }
         self.tracksExtra = tracksExtra ?? { p in MainActor.assumeIsolated { Prefs.shared.tracks(p) } }
         self.readExtras = readExtras ?? { await ExtraStore.shared.read($0) }
         // Injectable so a test never writes to the real cache directory.
@@ -397,14 +400,16 @@ final class Store: ObservableObject {
 
     private func dispatchAlerts() {
         let alerts = rules.evaluate(snapshot)
+        // The phone first, and on its own terms: it goes by whether anyone is here, not by whether
+        // macOS took the notification.
+        rules.duePushes().forEach(push)
         let ids = Set(alerts.map(\.id))
         retryDelivery = retryDelivery.filter { ids.contains($0.key) }
         for alert in alerts {
             guard !deliveries.contains(alert.id), (retryDelivery[alert.id] ?? .distantPast) <= Date() else { continue }
             deliveries.insert(alert.id)
-            let away = rules.isAway
             Task { @MainActor in
-                let accepted = await deliver(alert, away)
+                let accepted = await deliver(alert)
                 deliveries.remove(alert.id)
                 if accepted { rules.acknowledge(alert); retryDelivery.removeValue(forKey: alert.id) }
                 else { retryDelivery[alert.id] = Date().addingTimeInterval(60) }

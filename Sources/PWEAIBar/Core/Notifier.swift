@@ -66,22 +66,21 @@ final class Notifier: NSObject, ObservableObject, UNUserNotificationCenterDelega
     }
 
     /// Returning false leaves the alert queued. A stable identifier makes retries idempotent.
-    func deliver(_ a: RuleEngine.Alert, away: Bool) async -> Bool {
+    func deliver(_ a: RuleEngine.Alert) async -> Bool {
         let p = Prefs.shared
         // These surfaces remain independent of Notification Center permission. Retrying the
-        // OS delivery must not repeatedly flash the notch or resend the same webhook.
+        // OS delivery must not repeatedly flash the notch.
         auxiliaryAttempts = auxiliaryAttempts.filter { Date().timeIntervalSince($0.value) < 86400 }
         if auxiliaryAttempts[a.id] == nil {
             auxiliaryAttempts[a.id] = Date()
             if p.placement == .notch, Prefs.hasNotch, a.kind == .waiting {
                 NotchWindow.shared.flash(title: a.title, body: a.body)
             }
-            if away, !p.pushURL.isEmpty { push(a) }
         }
         switch await ensureAuthorised() {
         case .granted: break
         // Nothing will ever accept this one. Keeping it queued for a day of one-minute retries
-        // buys nothing; the notch and the push above are what this person actually gets.
+        // buys nothing; the notch, and the phone if they are away, are what this person actually gets.
         case .refused: return true
         case .unavailable: return false
         }
@@ -140,7 +139,7 @@ final class Notifier: NSObject, ObservableObject, UNUserNotificationCenterDelega
 
     /// A POST to whatever endpoint the user configured — ntfy, Bark, a webhook. No account of
     /// ours, no service in the middle, and nothing is sent unless they typed a URL in.
-    private func push(_ a: RuleEngine.Alert) {
+    func push(_ a: RuleEngine.Alert) {
         guard let r = Self.pushRequest(Prefs.shared.pushURL, title: a.title, body: a.body,
                                        urgent: a.urgent) else { return }
         URLSession.shared.dataTask(with: r).resume()

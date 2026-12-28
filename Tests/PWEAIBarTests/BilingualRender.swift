@@ -19,7 +19,7 @@ final class BilingualRenderTests: XCTestCase {
                               readEvents: { [] },
                               readLocal: { _, _ in .init(trophy: Trophy(), context: nil, lastTurnAt: nil) },
                               readCodex: { ([], nil, .init()) },
-                              deliver: { _, _ in false }, tracks: { (true, true) })
+                              deliver: { _ in false }, tracks: { (true, true) })
             var snap = Snapshot()
             let at = Date()
             snap.windows = [
