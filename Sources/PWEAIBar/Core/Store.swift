@@ -134,8 +134,16 @@ final class Store: ObservableObject {
             // session is re-parsed on next launch. Quitting is exactly when it is free to write.
             NotificationCenter.default.addObserver(
                 forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
-                    Task { await Transcript.shared.flush() }
-                    Task { await History.shared.flush(force: true) }
+                    // The process ends when this returns, and used to do so before either write had
+                    // happened. Neither needs the main thread. A second is plenty for both; a scan in
+                    // progress is not worth holding a quit for.
+                    let written = DispatchGroup()
+                    for write in [{ await Transcript.shared.flush() },
+                                  { await History.shared.flush(force: true) }] as [@Sendable () async -> Void] {
+                        written.enter()
+                        Task.detached(priority: .userInitiated) { await write(); written.leave() }
+                    }
+                    _ = written.wait(timeout: .now() + 1)
                 }
         }
         pollEvents()
@@ -153,6 +161,8 @@ final class Store: ObservableObject {
                 self.watchLogin()
             }
         }
+        // Nothing here is due to the second, and a tenth's slack lets macOS wake once for several.
+        timer.tolerance = eventInterval / 10
         RunLoop.main.add(timer, forMode: .common)
         eventTimer = timer
         refresh()
@@ -161,12 +171,14 @@ final class Store: ObservableObject {
 
     private func schedule() {
         timer?.invalidate()
-        let t = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+        let wait = interval
+        let t = Timer(timeInterval: wait, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 self?.refresh()
                 self?.schedule()
             }
         }
+        t.tolerance = wait / 10
         // `.common`, not the default mode. A default-mode timer stops firing while a menu or a
         // popover is tracking — which is exactly when the panel is open in front of you and its
         // numbers are the thing you are looking at.

@@ -112,7 +112,9 @@ actor CodexProvider {
         let band = reading.windows.map(\.band).max() ?? .calm
         let soon = reading.windows.compactMap(\.resetsAt)
             .map { $0.timeIntervalSince(now()) }.filter { $0 > 0 }.min() ?? .infinity
-        return band == .hot || soon < 600 ? 60 : band == .warm ? 120 : 300
+        // Two minutes at its most urgent. Each read starts a Codex process, and one a minute was the
+        // most this app cost a battery, at a time when the number had the least left to say.
+        return band != .calm || soon < 600 ? 120 : 300
     }
 
     private struct Record {

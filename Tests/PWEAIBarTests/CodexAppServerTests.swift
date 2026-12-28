@@ -6,6 +6,16 @@ import XCTest
 /// attempted, and how much work each attempt does, both matter.
 final class CodexAppServerTests: XCTestCase {
 
+    /// A server that is gone before it is spoken to. The write used to be able to end the app, and
+    /// then the wait for an answer ran its full twelve seconds.
+    func testAServerThatIsAlreadyGoneIsSurvivedAndNotWaitedFor() {
+        let began = Date()
+        // Longer than a pipe holds, so the write cannot finish before the far end closes.
+        XCTAssertTrue(CodexAppServer.run("/usr/bin/true", [String(repeating: "x", count: 1 << 20)]).isEmpty)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 8)
+    }
+
+
     private func reply(_ percent: Double, reset: Date) -> [[String: Any]] {
         [["id": 2, "result": ["rateLimitsByLimitId": ["codex": [
             "primary": ["usedPercent": percent, "windowDurationMins": 300,

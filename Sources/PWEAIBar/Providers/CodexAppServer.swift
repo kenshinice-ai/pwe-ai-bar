@@ -173,16 +173,22 @@ actor CodexAppServer {
         DispatchQueue.global(qos: .utility).async { _ = errors.fileHandleForReading.readDataToEndOfFile() }
 
         // Ask, then give the server a moment to answer before deciding it never will.
+        //
+        // Writing to a process that has already gone raises SIGPIPE, which ends whoever wrote unless
+        // it says otherwise. Said for this one pipe: ignoring the signal altogether would be passed on
+        // to every process this app starts.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+        var heard = true
         for line in requests {
             guard let data = (line + "\n").data(using: .utf8),
-                  (try? input.fileHandleForWriting.write(contentsOf: data)) != nil else { break }
+                  (try? input.fileHandleForWriting.write(contentsOf: data)) != nil else { heard = false; break }
         }
         let deadline = Date().addingTimeInterval(12)
         var replies: [[String: Any]] = []
         // Only what arrived since the last look, and only up to its last complete line. Re-parsing
         // the whole buffer every 50 ms decoded the same notifications hundreds of times over.
         var parsed = 0
-        while Date() < deadline {
+        while heard, Date() < deadline {
             Thread.sleep(forTimeInterval: 0.05)
             let bytes = sink.bytes
             guard bytes.count > parsed else { continue }
