@@ -280,7 +280,8 @@ final class HookTests: XCTestCase {
     func testOnlyAQuestionCountsAsWaiting() throws {
         let asks = ["permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input",
                     "something_new"]
-        let news = ["auth_success", "auth_storage_failure", "elicitation_complete", "elicitation_response",
+        // idle_prompt is a finished turn nobody has typed after, not a session that has stopped.
+        let news = ["idle_prompt", "auth_success", "auth_storage_failure", "elicitation_complete", "elicitation_response",
                     "agent_completed", "quota_auto_resume_fired", "quota_auto_resume_stale",
                     "quota_auto_resume_disabled", "plugin_notification"]
         for python in [true, false] {

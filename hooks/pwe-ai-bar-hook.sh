@@ -11,8 +11,9 @@ case "$KIND" in waiting|answered|finished|failed) ;; *) exit 0 ;; esac
 # Claude Code sends one Notification event for many things, and most of them wait for nobody.
 # These are the ones that are news and not a question. A type that is not listed still counts, and
 # so does a payload with no type at all (older Claude Code): missing a stalled session costs more
-# than one alert too many. Names from code.claude.com/docs/en/hooks, 2026-12-29.
-QUIET=" auth_success auth_storage_failure elicitation_complete elicitation_response agent_completed \
+# than one alert too many. idle_prompt is the turn that ended a minute ago with nobody typing: Stop
+# has already reported it, and only to somebody who walked away. Names from code.claude.com/docs/en/hooks, 2026-12-29.
+QUIET=" idle_prompt auth_success auth_storage_failure elicitation_complete elicitation_response agent_completed \
 quota_auto_resume_fired quota_auto_resume_stale quota_auto_resume_disabled plugin_notification "
 
 # /usr/bin/python3 is only a real interpreter once the Command Line Tools (or Xcode) are
