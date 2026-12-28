@@ -34,6 +34,15 @@ try:
     rec = {"event_id": ident, "kind": kind, "provider": "claude", "at": time.time(),
            "session": str(o.get("session_id") or ""), "cwd": str(o.get("cwd") or ""),
            "text": "" if kind == "answered" else str(o.get("message") or "")[:200]}
+    # Approving a prompt sends no event of its own. What it does is let the session write to its
+    # log again, so the app needs to know which log and how long it was when the question came up.
+    if kind == "waiting":
+        try:
+            log = str(o.get("transcript_path") or "")
+            rec["transcript_size"] = os.path.getsize(log)
+            rec["transcript"] = log
+        except OSError:
+            pass
     path = os.path.join(os.environ["PWEBAR_SPOOL"], ident)
     with open(path + ".tmp", "x") as f:
         json.dump(rec, f, ensure_ascii=False)
@@ -76,6 +85,16 @@ if [ "$KIND" = "waiting" ]; then
 fi
 SESSION="$(field session_id)"
 CWD="$(field cwd)"
+LOG=""
+if [ "$KIND" = "waiting" ]; then
+    LOG="$(field transcript_path)"
+    # A path with an escape in it would need decoding; without one the string is the path.
+    case "$LOG" in
+        *\\*) LOG="" ;;
+        ?*) SIZE="$(wc -c < "$LOG" | tr -d ' ')"
+            [ -n "$SIZE" ] && LOG=",\"transcript\":\"$LOG\",\"transcript_size\":$SIZE" || LOG="" ;;
+    esac
+fi
 TEXT=""
 [ "$KIND" = "answered" ] || TEXT="$(field message)"
 IDENT="$(/usr/bin/uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null)"
@@ -84,8 +103,8 @@ IDENT="$(printf '%s' "$IDENT" | tr -d '-' | tr 'A-F' 'a-f')"
 AT="$(date +%s)"
 TMP="$DIR/$IDENT.tmp"
 ( set -o noclobber
-  printf '{"event_id":"%s","kind":"%s","provider":"claude","at":%s,"session":"%s","cwd":"%s","text":"%s"}' \
-      "$IDENT" "$KIND" "$AT" "$SESSION" "$CWD" "$TEXT" > "$TMP" ) || exit 0
+  printf '{"event_id":"%s","kind":"%s","provider":"claude","at":%s,"session":"%s","cwd":"%s","text":"%s"%s}' \
+      "$IDENT" "$KIND" "$AT" "$SESSION" "$CWD" "$TEXT" "$LOG" > "$TMP" ) || exit 0
 mv -f "$TMP" "$DIR/$IDENT.json"
 case "$IDENT" in 0*) find "$DIR" -type f -mtime +7 -delete ;; esac
 } 2>/dev/null || true

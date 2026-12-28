@@ -181,7 +181,7 @@ enum Provider: String, CaseIterable, Codable {
 struct AgentEvent: Identifiable, Codable {
     enum Kind: String, Codable {
         case waiting, finished, failed
-        /// You replied. Carries no message of its own — it exists so a "waiting" state stops
+        /// You replied, or approved what it asked for. Carries no message of its own — it exists so a "waiting" state stops
         /// being true the moment you answer, instead of lingering until the turn ends.
         case answered
     }
@@ -193,6 +193,10 @@ struct AgentEvent: Identifiable, Codable {
 
     /// The optional UUID is supplied by the spool writer. Legacy events retain a stable key.
     var eventID: String? = nil
+    /// The session's own log, and how long it was when the question came up. Only a waiting event
+    /// carries them, and only from a hook script new enough to write them: see `SessionLog`.
+    var transcript: String? = nil
+    var transcriptSize: Int? = nil
     var key: String { eventID ?? "\(provider.rawValue):\(id):\(kind.rawValue):\(at.timeIntervalSince1970)" }
 
     var isAttention: Bool { kind == .waiting }

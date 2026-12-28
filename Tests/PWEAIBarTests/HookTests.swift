@@ -253,7 +253,7 @@ final class HookTests: XCTestCase {
     }
 
     /// Runs the real script once, the way Claude Code does.
-    private func runHook(_ kind: String, _ payload: String, in root: URL, python: Bool = true) throws {
+    static func runHook(_ kind: String, _ payload: String, in root: URL, python: Bool = true) throws {
         let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let process = Process(); let input = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
@@ -287,14 +287,14 @@ final class HookTests: XCTestCase {
         for python in [true, false] {
             for type in asks + news {
                 let space = try TestSpace()
-                try runHook("waiting", #"{"session_id":"s","message":"m","notification_type":"\#(type)"}"#,
+                try Self.runHook("waiting", #"{"session_id":"s","message":"m","notification_type":"\#(type)"}"#,
                             in: space.root, python: python)
                 XCTAssertEqual(try recorded(space.root).map(\.kind), asks.contains(type) ? [.waiting] : [],
                                "\(type), python: \(python)")
             }
             // Older Claude Code sends no type. That still counts, as it always has.
             let space = try TestSpace()
-            try runHook("waiting", #"{"session_id":"s","message":"m"}"#, in: space.root, python: python)
+            try Self.runHook("waiting", #"{"session_id":"s","message":"m"}"#, in: space.root, python: python)
             XCTAssertEqual(try recorded(space.root).map(\.kind), [.waiting])
         }
     }

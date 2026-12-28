@@ -100,11 +100,12 @@ or a symlink, and installing twice does not add them twice.
 | Hook | What it is for |
 |---|---|
 | `Notification` | Claude has stopped and is waiting → the menu bar steps aside, a notification arrives |
-| `UserPromptSubmit` | You replied → the waiting state clears immediately, rather than at the end of the turn |
+| `UserPromptSubmit` | You replied → the waiting state clears within seconds, rather than at the end of the turn |
 | `Stop` | Task finished → alert only if you have walked away |
 
 `UserPromptSubmit` records no text at all — its payload is the thing you just typed, and this event
-only needs to end the waiting state.
+only needs to end the waiting state. Approving a permission prompt sends no event, so while a session
+is waiting the app checks that session's own log for the call being started or refused.
 
 ---
 

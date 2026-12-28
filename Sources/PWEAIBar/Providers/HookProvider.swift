@@ -202,7 +202,64 @@ enum HookProvider {
         return AgentEvent(id: session.isEmpty ? (eventID ?? "legacy-\(secs)") : session,
                           provider: .claude, kind: kind,
                           text: raw.isEmpty ? text + (project.isEmpty ? "" : " · \(project)") : raw,
-                          at: Date(timeIntervalSince1970: secs), eventID: eventID)
+                          at: Date(timeIntervalSince1970: secs), eventID: eventID,
+                          transcript: kind == .waiting ? o["transcript"] as? String : nil,
+                          transcriptSize: kind == .waiting ? (o["transcript_size"] as? NSNumber)?.intValue : nil)
+    }
+}
+
+/// Whether a session that asked something has been answered, read from its own log.
+///
+/// Approving a permission prompt is not a prompt, so no hook fires for it: a command approved and
+/// left running for ten minutes had the menu bar asking for a reply the whole time. The log does
+/// tell. Watched on Claude Code 2.1.358, 2026-12-29: nothing is written while a prompt is on
+/// screen; allowing it writes a `call-started` row at once, and refusing it or pressing Esc writes
+/// a `declined-call` row and a `tool_result`. Claude Code before those rows existed writes the
+/// `tool_result` when the command ends, which is late and still better than never.
+///
+/// Only which call each row is about is read. Nothing in the log is kept.
+enum SessionLog {
+    /// `size` is how long the log was when the question came up.
+    static func answered(_ url: URL, since size: Int) -> Bool {
+        guard size >= 0, url.pathExtension == "jsonl",
+              let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        let start = max(0, size - 1_048_576)
+        guard (try? handle.seek(toOffset: UInt64(start))) != nil,
+              let before = try? handle.read(upToCount: size - start) ?? Data(),
+              let after = try? handle.read(upToCount: 4_194_304), !after.isEmpty else { return false }
+        // The calls that had been asked for and not started: one of them is the question. Several
+        // calls can be out at once, and one that needed no permission finishing is not an answer.
+        var pending = Set<String>()
+        for row in rows(before) {
+            pending.formUnion(asked(row))
+            pending.subtract(settled(row))
+        }
+        return rows(after).contains { row in
+            pending.isEmpty ? ["user", "assistant", "call-started", "declined-call"].contains(row["type"] as? String ?? "")
+                            : !pending.isDisjoint(with: settled(row))
+        }
+    }
+
+    private static func rows(_ data: Data) -> [[String: Any]] {
+        // A row cut off at either end does not parse, and is left out.
+        data.split(separator: 10).compactMap { try? JSONSerialization.jsonObject(with: Data($0)) as? [String: Any] }
+    }
+
+    private static func content(_ row: [String: Any], _ type: String) -> [[String: Any]] {
+        ((row["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []).filter { $0["type"] as? String == type }
+    }
+
+    private static func asked(_ row: [String: Any]) -> [String] {
+        content(row, "tool_use").compactMap { $0["id"] as? String }
+    }
+
+    private static func settled(_ row: [String: Any]) -> [String] {
+        switch row["type"] as? String {
+        case "call-started": return [row["toolUseId"] as? String].compactMap { $0 }
+        case "declined-call": return [(row["call"] as? [String: Any])?["id"] as? String].compactMap { $0 }
+        default: return content(row, "tool_result").compactMap { $0["tool_use_id"] as? String }
+        }
     }
 }
 
@@ -216,6 +273,8 @@ actor HookEventReader {
     private var loaded = false
     private var legacyModified: Date?
     private var dirty = false
+    /// How long each waiting session's log was when it was last looked through.
+    private var looked: [String: UInt64] = [:]
 
     init(directory: URL = HookProvider.directory, now: @escaping () -> Date = Date.init) {
         self.directory = directory; self.now = now
@@ -262,6 +321,7 @@ actor HookEventReader {
             }
             legacyModified = modified
         }
+        settle()
         latest = latest.filter { now().timeIntervalSince($0.value.at) < 86400 }
         dirty = dirty || !consumed.isEmpty || before != latest.mapValues(\.key)
         if dirty {
@@ -276,6 +336,26 @@ actor HookEventReader {
         }
         return latest.values.filter { $0.kind != .waiting || now().timeIntervalSince($0.at) < 1800 }
             .sorted { $0.at == $1.at ? $0.key > $1.key : $0.at > $1.at }
+    }
+
+    /// Turns a waiting session whose log says it was answered into an answered one.
+    private func settle() {
+        for (id, event) in latest where event.kind == .waiting && now().timeIntervalSince(event.at) < 1800 {
+            guard let path = event.transcript, let size = event.transcriptSize,
+                  let attributes = try? FileManager.default.attributesOfItem(atPath: path),
+                  let length = (attributes[.size] as? NSNumber)?.uint64Value,
+                  length > UInt64(max(0, size)), looked[event.key] != length else { continue }
+            looked[event.key] = length
+            guard SessionLog.answered(URL(fileURLWithPath: path), since: size) else { continue }
+            // Dated by the log and not by the clock: the next question may already be on its way,
+            // and an answer dated after it would hide it.
+            let written = attributes[.modificationDate] as? Date ?? now()
+            latest[id] = AgentEvent(id: id, provider: event.provider, kind: .answered,
+                                    text: L("hook.answered", "Answered"),
+                                    at: max(event.at.addingTimeInterval(0.001), min(written, now())),
+                                    eventID: event.key + ":settled")
+        }
+        looked = looked.filter { key, _ in latest.values.contains { $0.key == key } }
     }
 
     private func merge(_ event: AgentEvent) {
