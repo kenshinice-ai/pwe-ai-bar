@@ -146,6 +146,8 @@ actor ClaudeProvider {
         let times: Int
     }
     private var retryNetworkAt: Date?
+    /// Answers in a row that were no answer: a 404, a 5xx, or a reply this cannot read.
+    private var uselessAnswers = 0
     /// When the balance was last asked, and for which organisation.
     private var balanceAsked: (at: Date, organization: String)?
     /// The last profile answer: the plan's name and tier as the server has them.
@@ -293,7 +295,7 @@ actor ClaudeProvider {
     private func adopt(_ signature: String) {
         guard generation != signature else { return }
         generation = signature
-        cache = []; details = Details(); retryNetworkAt = nil
+        cache = []; details = Details(); retryNetworkAt = nil; uselessAnswers = 0
         // Rejected generations are only needed until discovery changes; bounded to one set.
         rejected = [:]
     }
@@ -382,11 +384,14 @@ actor ClaudeProvider {
                 throw access.claudeCodePresent() ? Blocker.notLoggedIn : Blocker.notInstalled
             }
             if let until = retryAfter { throw Blocker.rateLimited(until) }
-            if !force, let retryNetworkAt, retryNetworkAt > now() { return staleReading() }
+            // A turn landing hurries past a dropped connection, not past a server that is failing.
+            if !force || (uselessAnswers > 0 && !asked), let retryNetworkAt, retryNetworkAt > now() {
+                return staleReading()
+            }
             if !force, blocker == .none, let success = details.lastSuccessAt,
                now().timeIntervalSince(success) < ttl(),
                !cache.contains(where: { $0.resetsAt.map { $0 <= now() } ?? false }) {
-                return (cache, cache.contains(where: \.isStale))
+                return (cache, isOld(cache))
             }
             var lastFailure: Blocker = .unauthorized
             for candidate in tokens {
@@ -427,7 +432,13 @@ actor ClaudeProvider {
                 details.planName = nil; profile = nil
                 details.lastSuccessAt = nil
             case .network, .invalidResponse:
-                retryNetworkAt = now().addingTimeInterval(60)
+                // Asked and answered badly, as opposed to not reached. Once a minute, all day, was
+                // 1,440 requests to an endpoint that limits people for asking too often.
+                let answered = error is ClaudeUsageMapper.Failure || (error as? Blocker) == .network
+                    || (error as? Blocker) == .invalidResponse
+                uselessAnswers = answered ? uselessAnswers + 1 : 0
+                let waits: [TimeInterval] = [60, 120, 300, 900, 3600]
+                retryNetworkAt = now().addingTimeInterval(waits[min(max(uselessAnswers, 1), waits.count) - 1])
             default: break
             }
             return staleReading()
@@ -466,19 +477,24 @@ actor ClaudeProvider {
               let root = try? JSONSerialization.jsonObject(with: reply.0) as? [String: Any] else { throw Blocker.invalidResponse }
         let mapped = try ClaudeUsageMapper.map(root, at: now())
         let namespace = historyNamespace(token)
+        // A window that arrived in a shape nobody can read keeps its last reading, marked old.
+        // Once its reset has passed there is nothing left in it to keep.
+        let kept = staleReading().windows.filter {
+            mapped.unreadable.contains($0.id) && ($0.resetsAt ?? .distantFuture) > now()
+        }
         cache = mapped.windows.map { value in
             var w = value
             w.observationNamespace = namespace
             return w
-        }
+        } + kept
         details.plan = token.plan; details.tier = token.rateLimitTier
         details.spend = mapped.spend; details.allowances = mapped.allowances; details.lastSuccessAt = now()
         details.source = token.source
-        blocker = .none; retryNetworkAt = nil; rejected[token.generation] = nil
+        blocker = .none; retryNetworkAt = nil; uselessAnswers = 0; rejected[token.generation] = nil
         clearRenewal()
         await refreshProfile(token)
         await refreshBalance(token)
-        return (cache, cache.contains(where: \.isStale))
+        return (cache, isOld(cache))
     }
 
     /// A 401 is about the login, and the same login asked again gets the same answer. A 403 can be
@@ -621,7 +637,7 @@ actor ClaudeProvider {
     private func invalidate() {
         revision += 1; task?.work.cancel(); task = nil; lastRead = nil
         generation = nil; cache = []; details = Details()
-        rejected = [:]; retryNetworkAt = nil; blocker = .none
+        rejected = [:]; retryNetworkAt = nil; uselessAnswers = 0; blocker = .none
     }
 
     /// How long the last reading stays good for.
@@ -647,6 +663,13 @@ actor ClaudeProvider {
         if cache.contains(where: \.confirmedExhausted) { return max(60, min(soon + 20, 900)) }
         if soon < 300 { return 120 }
         return 300
+    }
+
+    /// The whole reading is old only when all of it is. Each window says so for itself, and calling
+    /// the reading old silences every alert about Claude: one window waiting for its reset to be
+    /// confirmed used to keep the weekly ones quiet as well.
+    private func isOld(_ windows: [QuotaWindow]) -> Bool {
+        !windows.isEmpty && windows.allSatisfy(\.isStale)
     }
 
     private func staleReading() -> Reading {

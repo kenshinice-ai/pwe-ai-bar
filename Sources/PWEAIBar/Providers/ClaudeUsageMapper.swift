@@ -109,12 +109,18 @@ struct ClaudeAllowance: Equatable {
 }
 
 enum ClaudeUsageMapper {
-    enum Failure: Error { case invalidResponse, conflictingWindows }
+    enum Failure: Error { case invalidResponse }
     struct Result {
         var windows: [QuotaWindow]
         var spend: ClaudeSpend?
         var allowances: [ClaudeAllowance] = []
+        /// Windows the server sent and this could not make sense of, by id. Their last good reading
+        /// still stands; the others are not made to pay for them.
+        var unreadable: Set<String> = []
     }
+
+    /// One window's reading, or the reason there is none.
+    private enum Read { case row(QuotaWindow), empty, unreadable }
 
     /// Every node that is not a quota window and carries a positive `limit_dollars`. The windows
     /// carry the same fields, empty, so they are excluded by key: a window that one day gains a
@@ -157,13 +163,18 @@ enum ClaudeUsageMapper {
 
     static func map(_ root: [String: Any], at now: Date) throws -> Result {
         var rows: [String: QuotaWindow] = [:]
+        // One field out of range, or one new kind of window with a shape of its own, used to throw the
+        // whole reply away and the Claude column with it.
+        var unreadable: Set<String> = [], conflicting: Set<String> = []
         for key in root.keys.sorted() where key == "five_hour" || key == "seven_day" || key.hasPrefix("seven_day_") {
             guard let node = root[key] as? [String: Any] else { continue }
             let channel: Channel = key == "five_hour" ? .session : key == "seven_day" ? .week : .other
-            guard var row = try window(id: key, title: title(key), channel: channel, node: node,
-                                       percentage: precise(node, "utilization"), now: now) else { continue }
-            row.step = step(node, "utilization")
-            rows[key] = row
+            switch window(id: key, title: title(key), channel: channel, node: node,
+                          percentage: precise(node, "utilization"), now: now) {
+            case .row(var row): row.step = step(node, "utilization"); rows[key] = row
+            case .unreadable: unreadable.insert(key)
+            case .empty: break
+            }
         }
         for node in root["limits"] as? [[String: Any]] ?? [] {
             guard let kind = ClaudeValue.text(node["kind"]) else { continue }
@@ -181,20 +192,25 @@ enum ClaudeUsageMapper {
                 label = name.map { String(format: L("channel.weekScoped", "Weekly · %@"), $0) } ?? title(kind)
                 channel = .other
             }
-            guard var row = try window(id: id, title: label, channel: channel, node: node,
-                                       percentage: precise(node, "percent"), now: now) else { continue }
+            var row: QuotaWindow
+            switch window(id: id, title: label, channel: channel, node: node,
+                          percentage: precise(node, "percent"), now: now) {
+            case .row(let read): row = read
+            case .unreadable: unreadable.insert(id); continue
+            case .empty: continue
+            }
             row.step = step(node, "percent")
             if var existing = rows[id] {
                 // The same window reported twice, once perhaps to a tenth and once whole: within
                 // the rounding they agree, and the finer figure is kept. Beyond it they conflict.
                 if let a = existing.percent, let b = row.percent, abs(a - b) > 0.5 + 0.001 {
-                    throw Failure.conflictingWindows
+                    conflicting.insert(id); continue
+                }
+                if let a = existing.resetsAt, let b = row.resetsAt, abs(a.timeIntervalSince(b)) > 1 {
+                    conflicting.insert(id); continue
                 }
                 if row.percent != nil, existing.percent == nil || row.step < existing.step {
                     existing.percent = row.percent; existing.step = row.step
-                }
-                if let a = existing.resetsAt, let b = row.resetsAt, abs(a.timeIntervalSince(b)) > 1 {
-                    throw Failure.conflictingWindows
                 }
                 existing.resetsAt = existing.resetsAt ?? row.resetsAt
                 existing.severity = row.severity; existing.gradedBy = row.gradedBy
@@ -203,50 +219,53 @@ enum ClaudeUsageMapper {
                 rows[id] = existing
             } else { rows[id] = row }
         }
+        // Two accounts of one window that disagree are no account of it. One that is garbled beside one
+        // that is not is simply the other one.
+        for id in conflicting { rows[id] = nil }
+        unreadable = conflicting.union(unreadable.filter { rows[$0] == nil })
         var spend: ClaudeSpend?
-        if let extra = root["extra_usage"] as? [String: Any], extra["is_enabled"] as? Bool == true {
+        if let extra = root["extra_usage"] as? [String: Any], extra["is_enabled"] as? Bool == true,
+           // A spend that cannot be read is left out, like a window that cannot.
+           let used = ClaudeValue.number(extra["used_credits"]), used >= 0, let decimal = Self.cents(used) {
             // Both figures come from the same field of the same response and must be read the
             // same way. `used_credits` was parsed against en_US_POSIX and `monthly_limit`
             // against no locale at all, which Foundation resolves to the current one — so on a
             // machine whose locale writes decimals with a comma, the amount spent parsed and
             // the cap silently did not, and the panel said 「未提供上限」 about a server that
             // had provided one.
-            guard let used = ClaudeValue.number(extra["used_credits"]), used >= 0,
-                  let decimal = Self.cents(used) else {
-                throw Failure.invalidResponse
+            let cap = extra["monthly_limit"]
+            let amount = ClaudeValue.number(cap)
+            // A cap that is there and unreadable is not the same as no cap, which the panel says.
+            if cap == nil || cap is NSNull || (amount ?? -1) >= 0 {
+                let limit = amount.flatMap { $0 > 0 ? Self.cents($0) : nil }.map { $0 / 100 }
+                spend = ClaudeSpend(usedUSD: decimal / 100, limitUSD: limit)
             }
-            var limit: Decimal?
-            if let value = extra["monthly_limit"], !(value is NSNull) {
-                guard let amount = ClaudeValue.number(value), amount >= 0 else { throw Failure.invalidResponse }
-                if amount > 0 { limit = Self.cents(amount).map { $0 / 100 } }
-            }
-            spend = ClaudeSpend(usedUSD: decimal / 100, limitUSD: limit)
         }
         guard !rows.isEmpty || spend != nil else { throw Failure.invalidResponse }
         return Result(windows: rows.values.sorted {
             let a = $0.id == "five_hour" ? 0 : $0.id == "seven_day" ? 1 : 2
             let b = $1.id == "five_hour" ? 0 : $1.id == "seven_day" ? 1 : 2
             return a == b ? $0.id < $1.id : a < b
-        }, spend: spend, allowances: allowances(root))
+        }, spend: spend, allowances: allowances(root), unreadable: unreadable)
     }
 
     private static func window(id: String, title: String, channel: Channel, node: [String: Any],
-                               percentage: Any?, now: Date) throws -> QuotaWindow? {
+                               percentage: Any?, now: Date) -> Read {
         let pct = ClaudeValue.number(percentage)
-        if let percentage, !(percentage is NSNull), pct == nil { throw Failure.invalidResponse }
-        if let pct, !(0...100).contains(pct) { throw Failure.invalidResponse }
+        if let percentage, !(percentage is NSNull), pct == nil { return .unreadable }
+        if let pct, !(0...100).contains(pct) { return .unreadable }
         let word = ClaudeValue.text(node["severity"])?.lowercased()
         let known = ["normal", "warning", "warn", "critical", "error", "rejected", "exhausted"].contains(word ?? "")
-        guard pct != nil || known && Severity(word: word) == .critical else { return nil }
+        guard pct != nil || known && Severity(word: word) == .critical else { return .empty }
         let reset = ClaudeValue.date(node["resets_at"])
-        if let raw = node["resets_at"], !(raw is NSNull), reset == nil { throw Failure.invalidResponse }
+        if let raw = node["resets_at"], !(raw is NSNull), reset == nil { return .unreadable }
         let expired = reset.map { $0 <= now } ?? false
-        return QuotaWindow(id: id, provider: .claude, channel: channel, title: title,
+        return .row(QuotaWindow(id: id, provider: .claude, channel: channel, title: title,
                            percent: expired ? nil : pct, severity: expired ? .normal : Severity(word: word),
                            resetsAt: reset, isActive: node["is_active"] as? Bool ?? false,
                            note: expired ? L("note.unconfirmed", "unconfirmed") : nil, observedAt: now, gradedBy: known ? .server : .local,
                            isStale: expired, confirmedExhausted: !expired && ((pct ?? 0) >= 100 || ["exhausted", "rejected"].contains(word ?? "")),
-                           windowLength: channel == .session ? 18000 : 604800)
+                           windowLength: channel == .session ? 18000 : 604800))
     }
 
     private static func title(_ id: String) -> String {

@@ -114,13 +114,85 @@ final class ClaudeUsageTests: XCTestCase {
         XCTAssertThrowsError(try ClaudeUsageMapper.map(["five_hour": ["utilization": NSNull()]], at: date))
         XCTAssertThrowsError(try ClaudeUsageMapper.map([
             "five_hour": ["utilization": 12], "limits": [["kind": "session", "percent": 13]]
-        ], at: date))
+        ], at: date), "nothing is left once the only window contradicts itself")
+        // One bad window costs one window.
+        for bad: [String: Any] in [["utilization": 101], ["utilization": true], ["utilization": 12, "resets_at": "soon"]] {
+            let mapped = try ClaudeUsageMapper.map(["five_hour": bad, "seven_day": ["utilization": 30]], at: date)
+            XCTAssertEqual(mapped.windows.map(\.id), ["seven_day"])
+            XCTAssertEqual(mapped.unreadable, ["five_hour"])
+        }
+        let disputed = try ClaudeUsageMapper.map([
+            "five_hour": ["utilization": 12], "seven_day": ["utilization": 30],
+            "limits": [["kind": "session", "percent": 13], ["kind": "weekly_all", "percent": 30]]
+        ], at: date)
+        XCTAssertEqual(disputed.windows.map(\.id), ["seven_day"]); XCTAssertEqual(disputed.unreadable, ["five_hour"])
+        // Garbled in one place and whole in the other is whole.
+        let second = try ClaudeUsageMapper.map([
+            "five_hour": ["utilization": "n/a"], "limits": [["kind": "session", "percent": 13]]
+        ], at: date)
+        XCTAssertEqual(second.windows.first?.percent, 13); XCTAssertEqual(second.unreadable, [])
+        for bad: [String: Any] in [["is_enabled": true], ["is_enabled": true, "used_credits": -1],
+                                   ["is_enabled": true, "used_credits": 5, "monthly_limit": "lots"]] {
+            let mapped = try ClaudeUsageMapper.map(["seven_day": ["utilization": 30], "extra_usage": bad], at: date)
+            XCTAssertEqual(mapped.windows.count, 1); XCTAssertNil(mapped.spend)
+        }
         for value in [0.0, 99.49, 99.5, 99.99, 100.0] {
             let row = try XCTUnwrap(ClaudeUsageMapper.map(["five_hour": ["utilization": value]], at: date).windows.first)
             XCTAssertEqual(row.confirmedExhausted, value == 100)
         }
         let expired = try ClaudeUsageMapper.map(["five_hour": ["utilization": 100, "resets_at": date.timeIntervalSince1970 - 1]], at: date)
         XCTAssertNil(expired.windows[0].percent); XCTAssertFalse(expired.windows[0].confirmedExhausted)
+    }
+
+    /// The window that came back unreadable keeps its last figure and says it is old; the other is
+    /// fresh, and an alert about it is not held back.
+    func testAnUnreadableWindowKeepsItsLastReadingAndTheOthersStayFresh() async throws {
+        let space = try TestSpace(); let memory = ClaudeMemory(); memory.put("/synthetic/auth.json", auth(expiry: date.timeIntervalSince1970 + 200_000))
+        var clock = date
+        let reset = date.timeIntervalSince1970 + 3600
+        let http = HTTPStub([(200, "{\"five_hour\":{\"utilization\":40,\"resets_at\":\(reset)},\"seven_day\":{\"utilization\":10}}", [:]),
+                             (200, "{\"five_hour\":{\"utilization\":140,\"resets_at\":\(reset)},\"seven_day\":{\"utilization\":11}}", [:]),
+                             (200, "{\"five_hour\":{\"utilization\":140},\"seven_day\":{\"utilization\":12}}", [:])])
+        let p = ClaudeProvider(defaults: space.defaults, access: memory.access, now: { clock }, request: { try await http.send($0) })
+        _ = await p.windows(); clock.addTimeInterval(600)
+        let second = await p.windows()
+        XCTAssertFalse(second.stale)
+        let session = try XCTUnwrap(second.windows.first { $0.id == "five_hour" })
+        let week = try XCTUnwrap(second.windows.first { $0.id == "seven_day" })
+        XCTAssertEqual(session.percent, 40); XCTAssertTrue(session.isStale)
+        XCTAssertEqual(week.percent, 11); XCTAssertFalse(week.isStale)
+        clock.addTimeInterval(3600)
+        let third = await p.windows()
+        XCTAssertEqual(third.windows.map(\.id), ["seven_day"], "past its reset there is nothing to keep")
+    }
+
+    /// A server that answers badly all day used to be asked 1,440 times.
+    func testAServerThatAnswersBadlyIsAskedLessAndLess() async throws {
+        for (status, body) in [(503, "{}"), (404, "{}"), (200, "not json"), (200, #"{"five_hour":{"utilization":140}}"#)] {
+            let space = try TestSpace(); let memory = ClaudeMemory(); memory.put("/synthetic/auth.json", auth(expiry: date.timeIntervalSince1970 + 200_000))
+            var clock = date
+            let http = HTTPStub(Array(repeating: (status, body, [:]), count: 2000))
+            let p = ClaudeProvider(defaults: space.defaults, access: memory.access, now: { clock }, request: { try await http.send($0) })
+            for minute in 0..<1440 {
+                // Turns land all day too, and do not hurry it.
+                _ = await p.windows(force: minute % 7 == 0)
+                clock.addTimeInterval(60)
+            }
+            let count = await http.count
+            XCTAssertLessThanOrEqual(count, 30, "\(status) \(body)"); XCTAssertGreaterThan(count, 20)
+            _ = await p.windows(asked: true)
+            let after = await http.count; XCTAssertEqual(after, count + 1, "a person asking is answered now")
+        }
+    }
+
+    /// Not reaching the server at all is different: a laptop back on its network should be back.
+    func testADroppedConnectionIsStillTriedEveryMinute() async throws {
+        let space = try TestSpace(); let memory = ClaudeMemory(); memory.put("/synthetic/auth.json", auth())
+        var clock = date
+        let http = HTTPStub([])
+        let p = ClaudeProvider(defaults: space.defaults, access: memory.access, now: { clock }, request: { try await http.send($0) })
+        for _ in 0..<10 { _ = await p.windows(); clock.addTimeInterval(61) }
+        let count = await http.count; XCTAssertEqual(count, 10)
     }
 
     func testDateAndScopeParsing() throws {
