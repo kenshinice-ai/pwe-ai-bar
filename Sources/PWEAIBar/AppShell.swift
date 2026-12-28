@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// off the screen. Last run's height is a far better opening guess than none.
     private var panelHeight: CGFloat = UserDefaults.standard.double(forKey: "panelHeight")
     private var trophyWindow: NSWindow?
+    private var panelInWindow: NSWindow?
     private var settingsWindow: NSWindow?
     private let store = Store()
     private let updates = Updater.shared
@@ -55,6 +56,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in self?.redraw(self?.store.snapshot ?? Snapshot()) }
         }
 
+        // The first launch on this Mac shows the panel once. An icon that landed behind the notch
+        // looks exactly like an app that did not start.
+        if Self.isFirstLaunch(.standard) { showPanelWindow() }
+
         // Density and the used/remaining convention both change what the glyph says. Without
         // this the settings window updates instantly and the menu bar keeps showing the old
         // reading for up to twenty seconds, which reads as the switch not having worked.
@@ -64,6 +69,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.redraw(self.store.snapshot)
             }
         }
+    }
+
+    /// Opening an app that is already running asks it to show itself. This one had nothing to show:
+    /// no Dock icon, no window, and an icon macOS may have hidden behind the notch.
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showPanelWindow()
+        return false
+    }
+
+    /// True once, and never for somebody who updated: `panelHeight` is written the first time the
+    /// panel is laid out, by every version before this one too.
+    static func isFirstLaunch(_ defaults: UserDefaults) -> Bool {
+        guard defaults.object(forKey: "introduced") == nil else { return false }
+        defaults.set(true, forKey: "introduced")
+        return defaults.double(forKey: "panelHeight") <= 0
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
@@ -140,21 +160,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return p
     }
 
-    private var panel: some View {
+    private var panel: PanelView {
+        makePanel(usableHeight: { [weak self] in
+                  // The screen the status item is actually on. `NSScreen.main` is the screen
+                  // holding the key window, which for a menu-bar app is whatever other app is
+                  // frontmost — with a laptop plus an external display that is routinely the
+                  // wrong one, and the panel would size against the wrong height.
+                  self?.statusItem?.button?.window?.screen?.visibleFrame.height
+              },
+              onHeight: { [weak self] h in self?.resizePanel(to: h) })
+    }
+
+    private func makePanel(usableHeight: @escaping () -> CGFloat?, onHeight: @escaping (CGFloat) -> Void) -> PanelView {
         PanelView(store: store,
                   onTrophy: { [weak self] in self?.showTrophy() },
                   onSettings: { [weak self] in self?.showSettings() },
                   onOpen: { [weak self] p in self?.activate(p) },
                   updates: updates,
-                  // The screen the status item is actually on. `NSScreen.main` is the screen
-                  // holding the key window, which for a menu-bar app is whatever other app is
-                  // frontmost — with a laptop plus an external display that is routinely the
-                  // wrong one, and the panel would size against the wrong height.
-                  usableHeight: { [weak self] in
-                      self?.statusItem?.button?.window?.screen?.visibleFrame.height
-                  },
-                  onHeight: { [weak self] h in self?.resizePanel(to: h) },
+                  usableHeight: usableHeight,
+                  onHeight: onHeight,
                   onOpenClaude: { [weak self] in self?.store.openClaudeCode() })
+    }
+
+    /// The panel in an ordinary window, for when the icon cannot be clicked because it cannot be
+    /// seen. Below it, the one thing that usually brings the icon back.
+    private func showPanelWindow() {
+        closePopover()
+        store.refresh()
+        if let w = panelInWindow { present(w); return }
+        let w = panelWindow(title: "PWE AI Bar", size: NSSize(width: Theme.panelWidth, height: 480))
+        let hint = PanelWindow.hintHeight
+        let view = makePanel(usableHeight: { [weak w] in w?.screen.map { $0.visibleFrame.height - hint } },
+                         onHeight: { [weak w] h in w?.setContentHeight(h + hint, animate: false) })
+        w.contentView = NSHostingView(rootView: PanelWindow(panel: view))
+        panelInWindow = w
+        present(w)
     }
 
     /// The panel says how tall it wants to be; this is what makes the popover that size.
@@ -382,6 +422,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 final class KeyableWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+}
+
+/// The panel with a line under it about where the icon went.
+private struct PanelWindow: View {
+    static let hintHeight: CGFloat = 76
+    let panel: PanelView
+    @ObservedObject var prefs = Prefs.shared
+    var body: some View {
+        VStack(spacing: 0) {
+            panel
+            Theme.hairline.frame(height: 1)
+            HStack(spacing: Theme.s3) {
+                Text(L("window.panel.hint",
+                       "This app lives in the menu bar, near the clock. With a full menu bar, macOS hides icons behind the notch."))
+                    .font(Theme.sans(11)).foregroundStyle(Theme.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if prefs.menuBarMode == .full {
+                    Button(L("window.panel.compact", "Make it narrower")) { prefs.menuBarMode = .compact }
+                        .font(Theme.sans(11))
+                }
+            }
+            .padding(.horizontal, Theme.s3)
+            .frame(height: Self.hintHeight - 1)
+        }
+        .frame(width: Theme.panelWidth)
+        .background(Theme.surface)
+    }
 }
 
 /// The trophy page as a window: live, so the range picker has something to change.

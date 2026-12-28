@@ -330,6 +330,8 @@
 "window.hours" = "%d-hour window";
 "window.long" = "Long window";
 "window.minutes" = "%d-minute window";
+"window.panel.compact" = "Make it narrower";
+"window.panel.hint" = "This app lives in the menu bar, near the clock. With a full menu bar, macOS hides icons behind the notch.";
 "window.settings" = "Settings";
 "window.short" = "Short window";
 "window.trophy" = "Trophy";

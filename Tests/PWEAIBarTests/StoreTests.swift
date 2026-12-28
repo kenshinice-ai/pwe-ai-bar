@@ -124,4 +124,14 @@ final class StoreTests: XCTestCase {
         let rows = await p.windows()
         XCTAssertEqual(rows.windows.first?.percent, 7)
     }
+
+    /// The panel opens by itself once, for somebody new. Not for somebody who updated.
+    @MainActor func testOnlyANewInstallIsIntroduced() throws {
+        let fresh = try TestSpace()
+        XCTAssertTrue(AppDelegate.isFirstLaunch(fresh.defaults))
+        XCTAssertFalse(AppDelegate.isFirstLaunch(fresh.defaults), "once")
+        let updated = try TestSpace()
+        updated.defaults.set(612.0, forKey: "panelHeight")
+        XCTAssertFalse(AppDelegate.isFirstLaunch(updated.defaults))
+    }
 }

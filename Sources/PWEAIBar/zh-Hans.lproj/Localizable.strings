@@ -336,3 +336,5 @@
 "cli.hooks.removed" = "Claude Code 的设置里没有 PWE AI Bar 的钩子了。";
 "cli.hooks.kept" = "没法安全地改 Claude Code 的设置，所以什么都没动。请看一下 ~/.claude/settings.json。";
 "panel.readingLogs" = "正在读本机的会话日志…";
+"window.panel.hint" = "这个 app 住在菜单栏里，时钟旁边。菜单栏满了，macOS 会把图标藏到刘海后面。";
+"window.panel.compact" = "让它窄一点";
