@@ -1,151 +1,175 @@
 {
   "_source": "https://platform.claude.com/docs/en/about-claude/pricing",
   "_checked": "2026-12-22",
-  "_note": "每 100 万 token 的目录价。cacheWriteMultiple 是 5 分钟缓存写（1.25×）；1 小时写是 2×（cacheWriteHourMultiple，各行都一样，所以不逐行写），日志的 usage.cache_creation 分得出是哪一种。cacheReadMultiple 通常 0.1×，Fable 5.1/5.2 与 Mythos 5.1/5.2 是 0.025×，Opus 5.5/5.6 与 Sonnet 5.5/5.6 是 0.05×。Haiku 5.5 分两档：提示不超过 10 万 token 是 $0.10/$0.50，超过是 $0.50/$2.50；表里按低档计，会少算而不是多算。Fast mode 是两倍价，也没有算进来（2026-12-22 查过的 18 万条消息里一条都没有）。日志里带日期的快照 id（如 claude-haiku-4-5-20251001）由 Pricing.canonical 归到表里的别名，不需要逐个列出。\nOpenAI 的取 Standard 的短上下文档；输入超过 27.2 万 token 走长上下文档（约两倍），按短档计，会少算而不是多算。缓存写取 30 分钟档（1.25×），12 小时档是 2.5×，日志里分不出来。6.1 起的 sol、terra 与 6.2 起的 astra 缓存读是 0.05×，其余 0.1×。\ncodex-auto-review 故意没有价格：它不是 OpenAI 公布的模型名（openai/codex#20981 就是在问这件事），第三方目录给出的数字互相矛盾。宁可让它按 0 计并在界面上说明，也不填一个编来的数。",
+  "_note": "每 100 万 token 的目录价。cacheWriteMultiple 是 5 分钟缓存写（1.25×）；1 小时写是 2×（cacheWriteHourMultiple，各行都一样，所以不逐行写），日志的 usage.cache_creation 分得出是哪一种。cacheReadMultiple 通常 0.1×，Fable 5.1/5.2 与 Mythos 5.1/5.2 是 0.025×，Opus 5.5/5.6 与 Sonnet 5.5/5.6 是 0.05×。Haiku 5.5 分两档：提示不超过 10 万 token 是 $0.10/$0.50，超过是 $0.50/$2.50；表里按低档计，会少算而不是多算。Fast mode 是两倍价，也没有算进来（2026-12-22 查过的 18 万条消息里一条都没有）。日志里带日期的快照 id（如 claude-haiku-4-5-20251001）由 Pricing.canonical 归到表里的别名，不需要逐个列出。\nOpenAI 的取 Standard 的短上下文档；输入超过 27.2 万 token 走长上下文档（约两倍），按短档计，会少算而不是多算。缓存写取 30 分钟档（1.25×），12 小时档是 2.5×，日志里分不出来。6.1 起的 sol、terra 与 6.2 起的 astra 缓存读是 0.05×，其余 0.1×。\ncodex-auto-review 故意没有价格：它不是 OpenAI 公布的模型名（openai/codex#20981 就是在问这件事），第三方目录给出的数字互相矛盾。宁可让它按 0 计并在界面上说明，也不填一个编来的数。\n各 Claude 行的 context 是 Claude Code 不带 [1m] 时用的上下文上限（2026-12-29 查 code.claude.com/docs/en/model-config 与模型总览）。Opus 4.6、Sonnet 4.6 要带 [1m] 才到 100 万，所以记 20 万。没有这一项的模型不显示上下文百分比。",
   "models": {
     "claude-fable-5-2": {
       "input": 8,
       "output": 40,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.025
+      "cacheReadMultiple": 0.025,
+      "context": 1000000
     },
     "claude-mythos-5-2": {
       "input": 8,
       "output": 40,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.025
+      "cacheReadMultiple": 0.025,
+      "context": 1000000
     },
     "claude-fable-5-1": {
       "input": 10,
       "output": 50,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.025
+      "cacheReadMultiple": 0.025,
+      "context": 1000000
     },
     "claude-mythos-5-1": {
       "input": 10,
       "output": 50,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.025
+      "cacheReadMultiple": 0.025,
+      "context": 1000000
     },
     "claude-fable-5": {
       "input": 10,
       "output": 50,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-mythos-5": {
       "input": 10,
       "output": 50,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-opus-5-6": {
       "input": 4,
       "output": 20,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.05
+      "cacheReadMultiple": 0.05,
+      "context": 1000000
     },
     "claude-opus-5-5": {
       "input": 4,
       "output": 20,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.05
+      "cacheReadMultiple": 0.05,
+      "context": 1000000
     },
     "claude-opus-5": {
       "input": 5,
       "output": 25,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-opus-4-8": {
       "input": 5,
       "output": 25,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-opus-4-7": {
       "input": 5,
       "output": 25,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-opus-4-6": {
       "input": 5,
       "output": 25,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-opus-4-5": {
       "input": 5,
       "output": 25,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-opus-4-1": {
       "input": 15,
       "output": 75,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-opus-4": {
       "input": 15,
       "output": 75,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-sonnet-5-6": {
       "input": 2,
       "output": 10,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.05
+      "cacheReadMultiple": 0.05,
+      "context": 1000000
     },
     "claude-sonnet-5-5": {
       "input": 2,
       "output": 10,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.05
+      "cacheReadMultiple": 0.05,
+      "context": 1000000
     },
     "claude-sonnet-5": {
       "input": 2,
       "output": 10,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-sonnet-4-6": {
       "input": 3,
       "output": 15,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-sonnet-4-5": {
       "input": 3,
       "output": 15,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-sonnet-4": {
       "input": 3,
       "output": 15,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-haiku-5-5": {
       "input": 0.1,
       "output": 0.5,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 1000000
     },
     "claude-haiku-4-5": {
       "input": 1,
       "output": 5,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "claude-haiku-3-5": {
       "input": 0.8,
       "output": 4,
       "cacheWriteMultiple": 1.25,
-      "cacheReadMultiple": 0.1
+      "cacheReadMultiple": 0.1,
+      "context": 200000
     },
     "gpt-6.3-astra": {
       "input": 8,

@@ -26,6 +26,9 @@ struct Pricing: Codable {
         /// false about half its rows. Provenance belongs next to the number it describes — the
         /// same rule the interface follows for every figure it shows.
         var source: String?
+        /// The largest conversation Claude Code runs this model at when nobody asked for `[1m]`.
+        /// Absent where nothing here is certain, and then no percentage is shown.
+        var context: Int?
 
         /// Written out because Swift's synthesised decoder ignores property defaults: a missing
         /// key is an error, not a default. Every row in the shipped file happened to spell both
@@ -41,14 +44,16 @@ struct Pricing: Codable {
             cacheWriteHourMultiple = try c.decodeIfPresent(Double.self, forKey: .cacheWriteHourMultiple) ?? 2
             cacheReadMultiple = try c.decodeIfPresent(Double.self, forKey: .cacheReadMultiple) ?? 0.10
             source = try c.decodeIfPresent(String.self, forKey: .source)
+            context = try c.decodeIfPresent(Int.self, forKey: .context)
         }
 
         init(input: Double, output: Double, cacheWriteMultiple: Double = 1.25,
-             cacheReadMultiple: Double = 0.10, source: String? = nil) {
+             cacheReadMultiple: Double = 0.10, source: String? = nil, context: Int? = nil) {
             self.input = input; self.output = output
             self.cacheWriteMultiple = cacheWriteMultiple
             self.cacheReadMultiple = cacheReadMultiple
             self.source = source
+            self.context = context
         }
     }
 
@@ -79,16 +84,16 @@ struct Pricing: Codable {
     /// likely to be in a transcript rather than mirroring the whole table twice.
     static let fallback = Pricing(
         models: [
-            "claude-opus-5-6":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05),
-            "claude-opus-5-5":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05),
-            "claude-opus-5":     .init(input: 5,  output: 25),
-            "claude-opus-4-8":   .init(input: 5,  output: 25),
-            "claude-fable-5-2":  .init(input: 8,  output: 40, cacheReadMultiple: 0.025),
-            "claude-fable-5":    .init(input: 10, output: 50),
-            "claude-fable-5-1":  .init(input: 10, output: 50, cacheReadMultiple: 0.025),
-            "claude-sonnet-5-6": .init(input: 2,  output: 10, cacheReadMultiple: 0.05),
-            "claude-sonnet-5":   .init(input: 2,  output: 10),
-            "claude-haiku-4-5":  .init(input: 1,  output: 5),
+            "claude-opus-5-6":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05, context: 1_000_000),
+            "claude-opus-5-5":   .init(input: 4,  output: 20, cacheReadMultiple: 0.05, context: 1_000_000),
+            "claude-opus-5":     .init(input: 5,  output: 25, context: 1_000_000),
+            "claude-opus-4-8":   .init(input: 5,  output: 25, context: 1_000_000),
+            "claude-fable-5-2":  .init(input: 8,  output: 40, cacheReadMultiple: 0.025, context: 1_000_000),
+            "claude-fable-5":    .init(input: 10, output: 50, context: 1_000_000),
+            "claude-fable-5-1":  .init(input: 10, output: 50, cacheReadMultiple: 0.025, context: 1_000_000),
+            "claude-sonnet-5-6": .init(input: 2,  output: 10, cacheReadMultiple: 0.05, context: 1_000_000),
+            "claude-sonnet-5":   .init(input: 2,  output: 10, context: 1_000_000),
+            "claude-haiku-4-5":  .init(input: 1,  output: 5, context: 200_000),
         ],
         subscriptionMonthlyUSD: 20,
         subscriptions: Subscriptions(plans: [
@@ -144,12 +149,20 @@ struct Pricing: Codable {
         let override = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("PWE AI Bar/pricing.json")
-        for url in [override, Bundle.resources.url(forResource: "pricing", withExtension: "json")] {
-            guard let url, let data = try? Data(contentsOf: url),
-                  let p = try? JSONDecoder().decode(Pricing.self, from: data) else { continue }
-            return p
+        let read = [override, Bundle.resources.url(forResource: "pricing", withExtension: "json")].map { url in
+            url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Pricing.self, from: $0) }
         }
-        return .fallback
+        let shipped = read[1] ?? .fallback
+        return read[0].map { $0.fillingContexts(from: shipped) } ?? shipped
+    }
+
+    /// A price list somebody dropped in before the table had context sizes still changes only prices.
+    func fillingContexts(from shipped: Pricing) -> Pricing {
+        var out = self
+        for (name, rate) in models where rate.context == nil {
+            out.models[name]?.context = shipped.models[name]?.context
+        }
+        return out
     }
 
     /// The table's own name for a model id as a log spells it, or the id unchanged when nothing

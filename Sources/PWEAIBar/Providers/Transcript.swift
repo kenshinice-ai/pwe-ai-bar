@@ -295,7 +295,8 @@ actor Transcript {
 
         var result = Self.assemble(total ?? Digest(), pricing: pricing, range: range,
                                    subscription: subscription, projects: totalProjects,
-                                   planIsCodex: !sources.contains(.claude))
+                                   planIsCodex: !sources.contains(.claude),
+                                   claudeSettings: try? Data(contentsOf: HookProvider.settingsURL))
         result.trophy.byProject = result.trophy.byProject.map { row in
             (name(ofProject: row.name), row.turns, row.usd)
         }
@@ -599,7 +600,8 @@ actor Transcript {
     static func assemble(_ d: Digest, pricing: Pricing, range: TrophyRange,
                          subscription: Subscription?,
                          projects: [Int: [String: Counts]] = [:],
-                         planIsCodex: Bool = false) -> Result {
+                         planIsCodex: Bool = false,
+                         claudeSettings: Data? = nil) -> Result {
         var t = Trophy()
         let zone = Double(TimeZone.current.secondsFromGMT())
         let today = Int(floor((Date().timeIntervalSince1970 + zone) / 86400))
@@ -679,8 +681,9 @@ actor Transcript {
         }
 
         var ctx: Double?
-        if let l = d.latest, Date().timeIntervalSince(l.at) < 6 * 3600 {
-            ctx = min(100, Double(l.contextTokens) / contextWindow(for: l.model) * 100)
+        if let l = d.latest, Date().timeIntervalSince(l.at) < 6 * 3600,
+           let window = contextWindow(l.model, tokens: l.contextTokens, pricing: pricing, settings: claudeSettings) {
+            ctx = min(100, Double(l.contextTokens) / Double(window) * 100)
         }
         return Result(trophy: t, context: ctx, lastTurnAt: d.lastTurn)
     }
@@ -693,10 +696,33 @@ actor Transcript {
         return f
     }()
 
-    private static func contextWindow(for model: String) -> Double {
-        if let s = ProcessInfo.processInfo.environment["CLAUDE_CONTEXT_WINDOW"],
-           let v = Double(s) { return v }
-        return model.contains("haiku") ? 200_000 : 1_000_000
+    /// How full a conversation can get before Claude Code compacts it: the figure its own status line
+    /// divides by. Nil for a model the table does not know, which shows no percentage at all.
+    ///
+    /// A model that runs at a million compacts near 400,000 unless the reader set another size, in
+    /// `settings.json` or with `/autocompact`, which writes it there. Opus 4.6 and Sonnet 4.6 run at
+    /// 200,000 unless picked with `[1m]`, and the log leaves that suffix out. So a conversation that is
+    /// already past a size is measured against the next one up: it plainly did not stop there.
+    static func contextWindow(_ model: String, tokens: Int, pricing: Pricing, settings: Data? = nil) -> Int? {
+        if let s = ProcessInfo.processInfo.environment["CLAUDE_CONTEXT_WINDOW"], let v = Int(s), v > 0 { return v }
+        let name = pricing.canonical(model)
+        guard let limit = pricing.models[name]?.context else { return nil }
+        let set = settings.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let env = set["env"] as? [String: Any] ?? [:]
+        func size(_ value: Any?) -> Int? {
+            guard var text = (value as? String ?? (value as? NSNumber)?.stringValue)?.lowercased() else { return nil }
+            let unit = text.hasSuffix("m") ? 1_000_000 : text.hasSuffix("k") ? 1000 : 1
+            if unit > 1 { text.removeLast() }
+            guard let n = Double(text), n > 0, n < 10_000_000 else { return nil }
+            // Claude Code's own floor for this setting.
+            return max(100_000, Int(n * Double(unit)))
+        }
+        let own = (set["modelSettings"] as? [String: Any])?[name] as? [String: Any]
+        let chosen = size(env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"])
+            ?? size(own?["autoCompactWindow"]) ?? size(set["autoCompactWindow"])
+        let held = ["1", "true"].contains(String(describing: env["CLAUDE_CODE_DISABLE_1M_CONTEXT"] ?? ""))
+        let runsAt = held ? min(limit, 200_000) : limit
+        return [min(chosen ?? 400_000, runsAt), runsAt, 1_000_000].first { tokens <= $0 } ?? 1_000_000
     }
 
     // MARK: Disk cache
