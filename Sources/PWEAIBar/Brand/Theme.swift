@@ -16,6 +16,9 @@ enum Theme {
     static let ink       = 0x0C0A09
     static let rule      = 0xE3DFD8
     static let muted     = 0x6B7280
+    /// Small print on a light ground. The brand's `muted` reads 4.83:1 on white and 4.15:1 on the
+    /// sunk ground, and everything set in it here is under twelve points, where 4.5:1 is the floor.
+    static let mutedText = 0x565D69
     static let amber     = 0xF5B335   // dark grounds only
     static let amberDeep = 0xA16207   // light grounds only
 
@@ -70,7 +73,7 @@ enum Theme {
     static var surface:  Color { dyn(light: 0xFFFFFF, dark: navyMid) }
     static var sunk:     Color { dyn(light: 0xF1EDE7, dark: fieldDark) }
     static var text:     Color { dyn(light: ink,    dark: textDark) }
-    static var text2:    Color { dyn(light: muted,  dark: textDark2) }
+    static var text2:    Color { dyn(light: mutedText, dark: textDark2) }
     static var hairline: Color { dyn(light: rule,   dark: hairlineDark) }
     /// Always the variant legal on the ground it lands on — the brand's AA rule, carried by type.
     static var accent:   Color { dyn(light: amberDeep, dark: amber) }

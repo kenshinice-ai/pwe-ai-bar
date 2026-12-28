@@ -123,18 +123,18 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             group("display", L("settings.group.display", "Display")) {
                 row(L("settings.menuBar", "Menu bar")) {
-                    Picker("", selection: $prefs.menuBarMode) {
+                    Picker(L("settings.menuBar", "Menu bar"), selection: $prefs.menuBarMode) {
                         ForEach(MenuBarMode.allCases) { Text($0.label).tag($0) }
                     }.pickerStyle(.segmented).labelsHidden()
                 }
                 row(L("settings.panel", "Panel")) {
-                    Picker("", selection: $prefs.panelMode) {
+                    Picker(L("settings.panel", "Panel"), selection: $prefs.panelMode) {
                         ForEach(PanelMode.allCases) { Text($0.label).tag($0) }
                     }.pickerStyle(.segmented).labelsHidden()
                 }
                 row(L("settings.readout", "Percentage basis")) {
                     VStack(alignment: .leading, spacing: Theme.s1) {
-                        Picker("", selection: $prefs.showRemaining) {
+                        Picker(L("settings.readout", "Percentage basis"), selection: $prefs.showRemaining) {
                             Text(Readout.label.remaining).tag(true)
                             Text(Readout.label.used).tag(false)
                         }
@@ -153,7 +153,7 @@ struct SettingsView: View {
                         // a disabled item convincingly — it looks identical to a live one until you
                         // press it — and an option that can never work on this hardware is not a
                         // choice, it is a dead end with a label on it.
-                        Picker("", selection: $prefs.placement) {
+                        Picker(L("settings.alertPlacement", "Where alerts land"), selection: $prefs.placement) {
                             ForEach(AlertPlacement.allCases.filter { $0 != .notch || Prefs.hasNotch }) {
                                 Text($0.label).tag($0)
                             }
@@ -178,7 +178,7 @@ struct SettingsView: View {
 
             group("sources", L("settings.group.sources", "Sources")) {
                 row(L("settings.refresh", "Refresh")) {
-                    Picker("", selection: $prefs.refreshInterval) {
+                    Picker(L("settings.refresh", "Refresh"), selection: $prefs.refreshInterval) {
                         ForEach(RefreshInterval.allCases) { Text($0.label).tag($0) }
                     }
                     .labelsHidden().pickerStyle(.menu).frame(maxWidth: 200, alignment: .leading)
@@ -197,9 +197,9 @@ struct SettingsView: View {
                 row(L("settings.renew", "Expired login")) {
                     HStack(spacing: 7) {
                         Text(L("settings.renew.toggle", "Let Claude Code renew it"))
-                            .font(Theme.sans(12)).foregroundStyle(Theme.text)
+                            .font(Theme.sans(12)).foregroundStyle(Theme.text).accessibilityHidden(true)
                         Spacer(minLength: Theme.s1)
-                        Toggle("", isOn: $prefs.autoRenewClaude)
+                        Toggle(L("settings.renew.toggle", "Let Claude Code renew it"), isOn: $prefs.autoRenewClaude)
                             .labelsHidden().toggleStyle(.switch).controlSize(.mini)
                     }
                     note(L("settings.renew.note",
@@ -231,7 +231,7 @@ struct SettingsView: View {
             group("general", L("settings.group.general", "General")) {
                 row(L("settings.language", "Language")) {
                     VStack(alignment: .leading, spacing: Theme.s1) {
-                        Picker("", selection: $prefs.language) {
+                        Picker(L("settings.language", "Language"), selection: $prefs.language) {
                             ForEach(Language.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented).labelsHidden()
@@ -298,9 +298,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: Theme.s2) {
             HStack(spacing: 7) {
                 Text(L("settings.updates.auto", "Install new versions automatically"))
-                    .font(Theme.sans(12)).foregroundStyle(Theme.text)
+                    .font(Theme.sans(12)).foregroundStyle(Theme.text).accessibilityHidden(true)
                 Spacer(minLength: Theme.s1)
-                Toggle("", isOn: Binding(get: { on },
+                Toggle(L("settings.updates.auto", "Install new versions automatically"),
+                       isOn: Binding(get: { on },
                                          set: { on in
                                              prefs.updateChecks = on
                                              updates.setAutomatic(on)
@@ -427,7 +428,7 @@ struct SettingsView: View {
 
     private var subscription: some View {
         VStack(alignment: .leading, spacing: Theme.s2) {
-            Picker("", selection: $prefs.subscriptionCurrency) {
+            Picker(L("settings.subscription", "Subscription price"), selection: $prefs.subscriptionCurrency) {
                 Text(L("currency.usd", "USD")).tag("USD")
                 Text(L("currency.aud", "AUD")).tag("AUD")
             }
@@ -505,7 +506,7 @@ struct SettingsView: View {
         let live = reason == nil && states[p] != nil && states[p] != .absent
         return HStack(spacing: 7) {
             ProviderMarkView(provider: p, tint: reason == nil ? Theme.text : Theme.text2)
-                .frame(width: 13, height: 13)
+                .frame(width: 13, height: 13).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(p.name).font(Theme.sans(12))
                     .foregroundStyle(reason == nil ? Theme.text : Theme.text2).lineLimit(1)
@@ -518,21 +519,25 @@ struct SettingsView: View {
                         .foregroundStyle(Theme.text2).lineLimit(1)
                 }
             }
+            // The name and the state are one thing to say. The two switches are not part of it: folded
+            // in, they were neither named nor reachable, and there was no telling them apart.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(format: L("settings.provider.a11y", "%@, %@"), p.name,
+                                       reason ?? detected ?? L("settings.detecting", "detecting")))
             Spacer(minLength: Theme.s1)
-            Toggle("", isOn: Binding(get: { prefs.tracks(p) },
+            Toggle(String(format: L("settings.a11y.track", "Track %@"), p.name),
+                   isOn: Binding(get: { prefs.tracks(p) },
                                      set: { prefs.setTracking(p, $0) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
                 .disabled(reason != nil)
                 .frame(width: Self.column, alignment: .center)
-            Toggle("", isOn: Binding(get: { prefs.showsInMenuBar(p) },
+            Toggle(String(format: L("settings.a11y.menuBar", "Show %@ in the menu bar"), p.name),
+                   isOn: Binding(get: { prefs.showsInMenuBar(p) },
                                      set: { prefs.setMenuBar(p, $0) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
                 .disabled(reason != nil || !prefs.tracks(p))
                 .frame(width: Self.column, alignment: .center)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(format: L("settings.provider.a11y", "%@, %@"), p.name,
-                                   reason ?? detected ?? L("settings.detecting", "detecting")))
     }
 
     /// Detection only: whether a credential exists, never whether it still works. Saying
@@ -612,9 +617,9 @@ struct SettingsView: View {
     private func switchRow(_ title: String, _ isOn: Binding<Bool>) -> some View {
         shell {
             HStack(spacing: 7) {
-                Text(title).font(Theme.sans(12)).foregroundStyle(Theme.text)
+                Text(title).font(Theme.sans(12)).foregroundStyle(Theme.text).accessibilityHidden(true)
                 Spacer(minLength: Theme.s1)
-                Toggle("", isOn: isOn)
+                Toggle(title, isOn: isOn)
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
         }

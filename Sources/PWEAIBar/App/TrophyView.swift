@@ -148,13 +148,17 @@ struct TrophyView: View {
         HStack(spacing: 2) {
             ForEach(TrophyRange.allCases, id: \.self) { r in
                 let on = prefs.trophyRange == r
-                Text(r.label)
-                    .font(Theme.sans(10.5, on ? 600 : 400))
-                    .foregroundStyle(Theme.hex(on ? Theme.navy : Theme.textDark2))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(on ? Theme.hex(Theme.amber) : .clear, in: Capsule())
-                    .contentShape(Capsule())
-                    .onTapGesture { prefs.trophyRange = r; onRangeChange(r) }
+                // A button, not a tap on a word: the keyboard and VoiceOver only find the first.
+                Button { prefs.trophyRange = r; onRangeChange(r) } label: {
+                    Text(r.label)
+                        .font(Theme.sans(10.5, on ? 600 : 400))
+                        .foregroundStyle(Theme.hex(on ? Theme.navy : Theme.textDark2))
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(on ? Theme.hex(Theme.amber) : .clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }

@@ -227,6 +227,8 @@
 "score.active" = "Active";
 "score.equivalent" = "Equivalent";
 "score.multiple" = "Return";
+"settings.a11y.menuBar" = "Show %@ in the menu bar";
+"settings.a11y.track" = "Track %@";
 "settings.alertPlacement" = "Where alerts land";
 "settings.col.menuBar" = "Bar";
 "settings.col.track" = "Track";
