@@ -118,12 +118,12 @@
 "trophy.unnamedFolder" = "非拉丁字母命名的文件夹";
 "trophy.others" = "其他 %d 个";
 "trophy.project" = "项目 %@";
-"trophy.previous" = "再往前 %@:%@ · %@";
+"trophy.previous" = "再往前 %@：%@ · %@";
 "trophy.previousNone" = "再往前 %@ 没有用量";
 "settings.support" = "支持 PWE…";
 "settings.renew" = "登录过期时";
 "settings.renew.toggle" = "让 Claude Code 自己续期";
-"settings.renew.note" = "Claude Code 的登录 8 小时过期,桌面版不会替它续期。打开后,登录过期时本 app 会请 Claude Code 跑一次 /usage——不开对话、不占额度——由 Claude Code 自己续期并写回登录。关闭时,额度要等你下次打开 Claude Code 才回来。";
+"settings.renew.note" = "Claude Code 的登录 8 小时过期，桌面版不会替它续期。打开后，登录过期时本 app 会请 Claude Code 跑一次 /usage——不开对话、不占额度——由 Claude Code 自己续期并写回登录。关闭时，额度要等你下次打开 Claude Code 才回来。";
 "settings.token.field" = "高级选项：粘贴有额度读取权限的令牌";
 "settings.token.verifying" = "验证中…";
 "settings.token.clear" = "清除";
@@ -300,7 +300,7 @@
 "settings.tools" = "工具";
 /* Updates — the one thing this app asks another server about itself. */
 "panel.login.ask" = "开机时自动启动？重启后提醒不会断";
-"panel.update.ask" = "有新版本时自动安装?";
+"panel.update.ask" = "有新版本时自动安装？";
 "panel.update.yes" = "好";
 "panel.update.no" = "不用";
 "panel.update.ready" = "%@ 版已发布";
@@ -313,9 +313,9 @@
 "settings.updates.available" = "%@ 版";
 "settings.updates.install" = "更新…";
 "settings.updates.now" = "现在检查";
-"settings.updates.shownOnly" = "这个开关是在它只负责提醒的时候打开的,所以新版本仍然先给你看,不会自己装上。";
+"settings.updates.shownOnly" = "这个开关是在它只负责提醒的时候打开的，所以新版本仍然先给你看，不会自己装上。";
 "settings.updates.installThem" = "改为自动安装";
-"settings.updates.note" = "关着的时候,PWE AI Bar 不会自己去检查。打开后,它每天向 pwestudio.site 取一次版本清单,有新版就自己下载,在你退出时装好。请求里带应用名和版本号,以及和所有网页请求一样的系统语言设置。不发账号、不发令牌、不发用量。";
+"settings.updates.note" = "关着的时候，PWE AI Bar 不会自己去检查。打开后，它每天向 pwestudio.site 取一次版本清单，有新版就自己下载，在你退出时装好。请求里带应用名和版本号，以及和所有网页请求一样的系统语言设置。不发账号、不发令牌、不发用量。";
 "blocker.unreadable" = "打开 Claude Code。如果 macOS 询问，选「始终允许」。在此之前 Claude 的额度不会更新：PWE AI Bar 读不到 Claude Code 的登录。";
 "blocker.expired.open" = "Claude Code 的登录已过期 —— 打开 Claude Code 即可恢复";
 "blocker.expired.openDated" = "Claude Code 的登录已于 %@ 过期 —— 打开 Claude Code 即可恢复";
@@ -343,3 +343,11 @@
 "place.center.note" = "每条提醒都是系统通知。";
 "settings.a11y.track" = "追踪 %@";
 "settings.a11y.menuBar" = "在菜单栏显示 %@";
+"settings.push.test" = "发一条试试";
+"push.test.title" = "PWE AI Bar 的测试推送";
+"push.test.body" = "这台 Mac 的推送会送到这里。";
+"push.test.sent" = "服务器收下了。手机没响的话，核对一下地址末尾的主题或密钥。";
+"push.test.notAnAddress" = "这不是一个网址，没有发出去。";
+"push.test.notSecure" = "只能填 https:// 开头的地址：http 不加密，同一个网络里的人能看到内容。自己搭的服务器要先配好证书。";
+"push.test.refused" = "服务器没有收（HTTP %d）。";
+"push.test.unreachable" = "没发出去：%@";

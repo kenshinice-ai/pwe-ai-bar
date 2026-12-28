@@ -53,6 +53,8 @@ struct SettingsView: View {
     @State private var hookState: HookState
     @State private var states: [Provider: Detected] = [:]
     @State private var token: String = ""
+    @State private var isTestingPush = false
+    @State private var pushTest: Notifier.PushTest?
     @StateObject private var tokenEditor: TokenEditor
     @ObservedObject var updates: Updater
 
@@ -170,6 +172,25 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: Theme.s1) {
                         TextField(L("settings.push.field", "ntfy / Bark URL — leave empty for no push"), text: $prefs.pushURL)
                             .textFieldStyle(.roundedBorder).font(Theme.sans(11.5))
+                            .onChange(of: prefs.pushURL) { _ in pushTest = nil }
+                        if !prefs.pushURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button(L("settings.push.test", "Send a test")) {
+                                isTestingPush = true
+                                let address = prefs.pushURL
+                                Task { @MainActor in
+                                    let result = await Notifier.testPush(address)
+                                    isTestingPush = false
+                                    // Edited meanwhile: this answer is about another address.
+                                    if address == prefs.pushURL { pushTest = result }
+                                }
+                            }
+                            .font(Theme.sans(11)).disabled(isTestingPush)
+                        }
+                        if let pushTest {
+                            Text(pushTest.text).font(Theme.sans(10.5))
+                                .foregroundStyle(pushTest == .sent ? Theme.text2 : Theme.accent)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         note(L("settings.push.note", "Only used once you have been away from the keyboard for five minutes."))
                     }
                 }

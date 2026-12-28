@@ -148,14 +148,51 @@ final class Notifier: NSObject, ObservableObject, UNUserNotificationCenterDelega
         URLSession.shared.dataTask(with: r).resume()
     }
 
+    /// What came of a push sent from Settings. The real ones go out while nobody is at the Mac, so
+    /// a wrong address used to be found out by an alert that never arrived.
+    enum PushTest: Equatable {
+        case sent, notAnAddress, notSecure, refused(Int), unreachable(String)
+
+        var text: String {
+            switch self {
+            case .sent:
+                return L("push.test.sent", "The server took it. If your phone stays quiet, check the "
+                         + "topic or key at the end of the address.")
+            case .notAnAddress:
+                return L("push.test.notAnAddress", "That is not a web address, so nothing was sent.")
+            case .notSecure:
+                return L("push.test.notSecure", "Only https:// addresses work: over plain http, anybody on "
+                         + "the network could read it. A server of your own needs a certificate.")
+            case .refused(let code):
+                return String(format: L("push.test.refused", "The server refused it (HTTP %d)."), code)
+            case .unreachable(let why):
+                return String(format: L("push.test.unreachable", "Not sent: %@"), why)
+            }
+        }
+    }
+
+    nonisolated static func testPush(_ raw: String, session: URLSession = .shared) async -> PushTest {
+        guard let r = pushRequest(raw, title: L("push.test.title", "Test from PWE AI Bar"),
+                                  body: L("push.test.body", "Pushes from this Mac arrive here."),
+                                  urgent: false) else {
+            let scheme = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))?.scheme
+            return scheme?.lowercased() == "http" ? .notSecure : .notAnAddress
+        }
+        do {
+            let (_, response) = try await session.data(for: r)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            return (200..<300).contains(code) ? .sent : .refused(code)
+        } catch { return .unreachable(error.localizedDescription) }
+    }
+
     /// The request for one alert. ntfy (and any plain webhook) takes the text as the body with
     /// the title in a header. Bark does not: a text body with no JSON arrives as an empty push,
     /// so the settings field that says "ntfy / Bark URL" silently did half of what it said. Bark
     /// gets its own JSON — recognised by its public host, or a `/bark` path on a self-hosted one.
     nonisolated static func pushRequest(_ raw: String, title: String, body: String,
                                         urgent: Bool) -> URLRequest? {
-        guard let url = URL(string: raw.trimmingCharacters(in: .whitespaces)),
-              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+        guard let url = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
+              url.scheme?.lowercased() == "https",
               let host = url.host?.lowercased() else { return nil }
         var r = URLRequest(url: url)
         r.httpMethod = "POST"

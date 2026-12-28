@@ -206,6 +206,13 @@
 "probe.windows" = "Windows: %d   stale: %@";
 "probe.yes" = "yes";
 "provider.gemini.unavailable" = "No local quota source";
+"push.test.body" = "Pushes from this Mac arrive here.";
+"push.test.notAnAddress" = "That is not a web address, so nothing was sent.";
+"push.test.notSecure" = "Only https:// addresses work: over plain http, anybody on the network could read it. A server of your own needs a certificate.";
+"push.test.refused" = "The server refused it (HTTP %d).";
+"push.test.sent" = "The server took it. If your phone stays quiet, check the topic or key at the end of the address.";
+"push.test.title" = "Test from PWE AI Bar";
+"push.test.unreachable" = "Not sent: %@";
 "range.all" = "All";
 "readout.remaining" = "left";
 "readout.used" = "used";
@@ -254,6 +261,7 @@
 "settings.provider.a11y" = "%@, %@";
 "settings.push.field" = "ntfy / Bark URL — leave empty for no push";
 "settings.push.note" = "Only used once you have been away from the keyboard for five minutes.";
+"settings.push.test" = "Send a test";
 "settings.pushAway" = "Push when you are away";
 "settings.quit" = "Quit";
 "settings.readout" = "Percentage basis";

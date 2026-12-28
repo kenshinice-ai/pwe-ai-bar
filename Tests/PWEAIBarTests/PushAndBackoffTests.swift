@@ -30,6 +30,40 @@ final class PushAndBackoffTests: XCTestCase {
         XCTAssertNil(Notifier.pushRequest("", title: "T", body: "B", urgent: false))
         XCTAssertNil(Notifier.pushRequest("file:///etc/passwd", title: "T", body: "B", urgent: false))
         XCTAssertNil(Notifier.pushRequest("not a url", title: "T", body: "B", urgent: false))
+        XCTAssertNil(Notifier.pushRequest("http://ntfy.example.com/t", title: "T", body: "B", urgent: false))
+    }
+
+    /// Every way a test can fail says so, and says which it was.
+    func testATestPushReportsWhatHappened() async {
+        final class Server: URLProtocol {
+            override class func canInit(with request: URLRequest) -> Bool { true }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+            override func startLoading() {
+                switch request.url!.path {
+                case "/down": client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+                case let path:
+                    let r = HTTPURLResponse(url: request.url!, statusCode: path == "/ok" ? 200 : 404,
+                                            httpVersion: nil, headerFields: nil)!
+                    client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
+                    client?.urlProtocolDidFinishLoading(self)
+                }
+            }
+            override func stopLoading() {}
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [Server.self]
+        let session = URLSession(configuration: config)
+        func result(_ raw: String) async -> Notifier.PushTest { await Notifier.testPush(raw, session: session) }
+
+        let sent = await result(" https://ntfy.invalid/ok\n")
+        XCTAssertEqual(sent, .sent)
+        let refused = await result("https://ntfy.invalid/gone")
+        XCTAssertEqual(refused, .refused(404))
+        guard case .unreachable = await result("https://ntfy.invalid/down") else { return XCTFail("unreachable") }
+        let plain = await result("http://ntfy.invalid/ok")
+        XCTAssertEqual(plain, .notSecure)
+        let nothing = await result("ntfy topic")
+        XCTAssertEqual(nothing, .notAnAddress)
     }
 
     /// A 429 with no Retry-After used to wait five minutes every time, however many times in a
