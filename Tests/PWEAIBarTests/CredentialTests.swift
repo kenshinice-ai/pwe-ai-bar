@@ -57,7 +57,7 @@ final class CredentialTests: XCTestCase {
             XCTAssertTrue(reading.stale)
             let blocker = await p.blocker
             XCTAssertEqual(blocker, status == 401 ? .unauthorized : .forbidden)
-            clock.date.addTimeInterval(3600)
+            clock.date.addTimeInterval(status == 401 ? 3600 : 240)
             _ = await p.windows()
             let count = await http.count; XCTAssertEqual(count, 1)
             let result = await p.useOwnToken("  replacement-synthetic  ")
@@ -65,6 +65,32 @@ final class CredentialTests: XCTestCase {
             let recovered = await p.windows()
             XCTAssertEqual(recovered.windows.first?.percent, 20); XCTAssertFalse(recovered.stale)
         }
+    }
+
+    func testRefreshPutsARejectedTokenToTheServerAgain() async throws {
+        for status in [401, 403] {
+            let space = try TestSpace(); let clock = TestClock(); let credential = FakeCredential()
+            let http = HTTPStub([(status, "{}", [:]), (200, "{\"five_hour\":{\"utilization\":20}}", [:])])
+            let p = provider(space, clock: clock, credential: credential, http: http)
+            _ = await p.windows()
+            clock.date.addTimeInterval(5)
+            _ = await p.windows(force: true)
+            var count = await http.count; XCTAssertEqual(count, 1, "a turn landing is not a person asking")
+            let reading = await p.windows(asked: true)
+            count = await http.count; XCTAssertEqual(count, 2)
+            XCTAssertEqual(reading.windows.first?.percent, 20)
+            let blocker = await p.blocker; XCTAssertEqual(blocker, .none)
+        }
+    }
+
+    /// Two hours behind something that answers 403: asked at the start, then after 5, 15 and 60
+    /// minutes, whatever the sweep's own pace.
+    func testAForbiddenAnswerIsTriedAgainAndLessAndLess() async throws {
+        let space = try TestSpace(); let clock = TestClock(); let credential = FakeCredential()
+        let http = HTTPStub(Array(repeating: (403, "{}", [:]), count: 20))
+        let p = provider(space, clock: clock, credential: credential, http: http)
+        for _ in 0..<360 { _ = await p.windows(); clock.date.addTimeInterval(20) }
+        let count = await http.count; XCTAssertEqual(count, 4)
     }
 
     func testStorageFailureDoesNotInvalidateExistingObservation() async throws {

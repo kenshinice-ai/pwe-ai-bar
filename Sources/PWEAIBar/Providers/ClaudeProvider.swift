@@ -137,7 +137,14 @@ actor ClaudeProvider {
     /// The record's stamp as the most recent read attempt found it, whether or not that read
     /// succeeded. `loginMoved` compares against it.
     private var seenStamp: Date?
-    private var rejected: [String: Blocker] = [:]
+    /// Logins the server turned away, by generation.
+    private var rejected: [String: Rejection] = [:]
+    private struct Rejection {
+        let blocker: Blocker
+        /// When a timer may put the same login to the server again. Nil means not until it changes.
+        let retryAt: Date?
+        let times: Int
+    }
     private var retryNetworkAt: Date?
     /// When the balance was last asked, and for which organisation.
     private var balanceAsked: (at: Date, organization: String)?
@@ -390,11 +397,12 @@ actor ClaudeProvider {
                 }
                 do {
                     guard candidate.hasUsageScope else { throw Blocker.forbidden }
-                    if let error = rejected[candidate.generation] { throw error }
+                    // Somebody pressing Refresh is asking the server, not asking what it said last time.
+                    if !asked, let past = rejected[candidate.generation],
+                       past.retryAt.map({ $0 > now() }) ?? true { throw past.blocker }
                     return try await probe(candidate, expected: expected, asked: asked, version: version)
                 } catch let error as Blocker where error == .unauthorized || error == .forbidden
                                                      || error.isExpired {
-                    rejected[candidate.generation] = error
                     lastFailure = error
                 }
             }
@@ -451,7 +459,7 @@ actor ClaudeProvider {
         }
         do { try checkHTTP(http) }
         catch let failure as Blocker {
-            if failure == .unauthorized || failure == .forbidden { rejected[token.generation] = failure }
+            if failure == .unauthorized || failure == .forbidden { reject(token, failure) }
             throw failure
         }
         guard reply.0.count <= 1_048_576,
@@ -466,11 +474,23 @@ actor ClaudeProvider {
         details.plan = token.plan; details.tier = token.rateLimitTier
         details.spend = mapped.spend; details.allowances = mapped.allowances; details.lastSuccessAt = now()
         details.source = token.source
-        blocker = .none; retryNetworkAt = nil
+        blocker = .none; retryNetworkAt = nil; rejected[token.generation] = nil
         clearRenewal()
         await refreshProfile(token)
         await refreshBalance(token)
         return (cache, cache.contains(where: \.isStale))
+    }
+
+    /// A 401 is about the login, and the same login asked again gets the same answer. A 403 can be
+    /// about the road there: a VPN, a region, a proxy's own page. So a timer tries that one again,
+    /// after 5 minutes, then 15, then every hour. Until 1.7.1 one of either stood until Claude Code
+    /// next renewed, up to eight hours, and pressing Refresh only read it out again.
+    private func reject(_ token: Credentials.Token, _ failure: Blocker) {
+        let times = (rejected[token.generation]?.times ?? 0) + 1
+        let wait: TimeInterval = times == 1 ? 300 : times == 2 ? 900 : 3600
+        rejected[token.generation] = Rejection(blocker: failure,
+                                               retryAt: failure == .forbidden ? now().addingTimeInterval(wait) : nil,
+                                               times: times)
     }
 
     /// What this login's readings are filed under: *who* it belongs to, never its bytes.
