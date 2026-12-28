@@ -110,7 +110,7 @@ ln -s /Applications "$STAGE/Applications"
 # The menu-bar-only design is the most common "I installed it and nothing happened" report,
 # and the DMG window is the last place we can say so before the customer is on their own.
 cat > "$STAGE/Read Me First.txt" <<'READ'
-PWE AI Bar
+PWE AI Bar                               （中文在下面）
 ────────────────────────────────────────────────────────────
 
 INSTALL
@@ -124,18 +124,36 @@ IT LIVES IN THE MENU BAR
   Click it for the panel. Right-click for settings and quit.
 
 FIRST LAUNCH
-  macOS will ask once for permission to read the Claude Code
-  credential from your keychain. Choose "Always Allow" — the
-  app needs it to read your real quota, and it is sent only to
-  api.anthropic.com, never stored anywhere.
+  If you use Claude Code on this Mac, there is nothing to set
+  up: the app reads the login Claude Code already has. It does
+  not ask for a password and never changes that login.
 
-  Not logged in yet? Run  claude auth login  in Terminal.
-  Without it the app falls back to reading local session logs,
-  which give totals but no plan percentages.
+  If something is missing, the panel says what, with a button.
 
-SESSION ALERTS
-  Settings → 会话事件 → 安装 adds two hooks to Claude Code so
-  the app can tell you when Claude is waiting on you.
+SESSION ALERTS (optional)
+  Settings → Sources → Session events → Install adds three
+  hooks to Claude Code, so the app can tell you when Claude is
+  waiting on you. Remove, in the same place, takes them out
+  again. Do that before you delete the app.
+
+────────────────────────────────────────────────────────────
+
+安装
+  把 PWE AI Bar 拖进旁边的「应用程序」文件夹，再从那里打开。
+
+它在菜单栏里
+  没有程序坞图标。看屏幕右上角、时钟旁边的那只翅膀。
+  点一下打开面板，右键是设置和退出。
+
+第一次打开
+  这台 Mac 上用着 Claude Code 的话，什么都不用设：app 直接读
+  Claude Code 已有的登录。它不问密码，也从不改动那份登录。
+  缺什么，面板会说，并给一个按钮。
+
+会话提醒（可选）
+  设置 → 数据来源 → 会话事件 → 安装，会给 Claude Code 加三个
+  钩子，Claude 停下来等你时 app 才能提醒你。同一处的「移除」
+  可以拿掉。删掉 app 之前先移除。
 
 PWE · 天域出品
 READ

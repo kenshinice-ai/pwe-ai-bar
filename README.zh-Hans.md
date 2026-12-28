@@ -7,7 +7,7 @@
 
 [![下载](https://img.shields.io/badge/下载-最新版本-0E1729?style=flat-square)](https://github.com/kenshinice-ai/pwe-ai-bar/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-A16207?style=flat-square)](#装)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M5-A16207?style=flat-square)](#装)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-A16207?style=flat-square)](#装)
 [![许可](https://img.shields.io/badge/许可-MIT-0E1729?style=flat-square)](LICENSE)
 
 *PWE · 天域出品*
@@ -58,7 +58,7 @@ brew install --cask kenshinice-ai/tap/pwe-ai-bar
 
 面板最上面是倒计时条，下面那个最大的数字只回答一个问题：**按这个节奏，到不到得了重置。**
 
-每一条读数都是整数，长时间的平台期是常态。误差不是可以抹平的高斯噪声，是量化 ——
+Codex 报整数百分比，Claude 报到 0.1%，长时间的平台期是常态。误差不是可以抹平的高斯噪声，是量化 ——
 所以这里没有回归、没有 EWMA、也没有卡尔曼，它们都在平均一个不存在的 ε。
 取而代之的是两条界，跨度 *S* 小时：
 
@@ -82,7 +82,7 @@ rate.high = (Δp + 1) / S
 - **Claude 在等你回话** —— 权限确认卡住时，菜单栏让位、通知弹出
 - **离座推手机** —— 超过五分钟没碰键盘，提醒转发到 ntfy / Bark
 
-会话事件需要装 hook：**设置 → 会话事件 → 安装**。三个钩子以合并方式写进
+会话事件需要装 hook：**设置 → 数据来源 → 会话事件 → 安装**。三个钩子以合并方式写进
 `~/.claude/settings.json`，**不覆盖你已有的配置**，动手之前先校验并留一份逐字节备份；
 配置损坏、不可读或是符号链接时停止安装。重复安装不会重复添加。
 
@@ -163,7 +163,7 @@ macOS 的钥匙串授权是按「条目 × 程序」给的。Claude Code 用 `/u
   登录已经过期，额度会停住。面板会说明原因，并给一个「打开 Claude Code」按钮 —— 用它一下，登录就会续期，
   额度随后自动恢复。
 - **订阅价格默认取表内值。** Pro 与 Max 的月费写在 `pricing.json` 里，
-  按凭据里的档位取用；**设置里可以改，支持美元与澳元**。识别不出档位时，
+  按服务器说的账户套餐取用；**设置里可以改，支持美元与澳元**。识别不出档位时，
   页面显示等效成本但**不显示回本倍数** —— 一个建立在没人核实过的价格上的比值，
   读起来和正确的比值一样自信。回本只算 Claude 那一份：Codex 另外付费，所以它的用量计入等效成本，不计入倍数。
 
@@ -175,7 +175,7 @@ macOS 的钥匙串授权是按「条目 × 程序」给的。Claude Code 用 `/u
 `scripts/build-app.sh` 经 `../sparkle-deps.sh` 取得并链接它；`swift test` 和 CI 不带它构建，用一个从不检查的空壳代替。
 
 ```bash
-swift test                      # 247 个
+swift test                      # 250 多个
 ./scripts/build-app.sh          # 组装并签名到 build/PWE AI Bar.app
 open "build/PWE AI Bar.app"
 ```

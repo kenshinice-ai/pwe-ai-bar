@@ -7,7 +7,7 @@ But its real job is to find you at the moment it is your turn.
 
 [![Download](https://img.shields.io/badge/download-latest%20release-0E1729?style=flat-square)](https://github.com/kenshinice-ai/pwe-ai-bar/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-A16207?style=flat-square)](#install)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M1–M5-A16207?style=flat-square)](#install)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-only-A16207?style=flat-square)](#install)
 [![License](https://img.shields.io/badge/license-MIT-0E1729?style=flat-square)](LICENSE)
 
 *PWE · 天域出品*
@@ -63,7 +63,7 @@ and no keychain authorisation dialog either. Why not, below.
 The top of the panel is a countdown bar. The largest number below it answers exactly one question:
 **at this pace, do you reach the reset?**
 
-Every reading these services return is a whole number, and long plateaus are normal. The error is
+Codex reports whole percents and Claude tenths of one, and long plateaus are normal. The error is
 not Gaussian noise to be smoothed away — it is quantisation. So there is no regression here, no
 EWMA and no Kalman filter: all three would be averaging an ε that does not exist. Two bounds
 instead, over a span of *S* hours:
@@ -92,7 +92,7 @@ installing something for:
 - **You walked away** — more than five minutes from the keyboard and the alert forwards to your
   phone through ntfy or Bark
 
-Session events need hooks: **Settings → 会话事件 / Session events → Install**. Three hooks are
+Session events need hooks: **Settings → Sources → Session events → Install**. Three hooks are
 merged into your existing `~/.claude/settings.json` rather than written over it, after validating
 it and keeping a byte-for-byte backup; installation stops on a config that is corrupt, unreadable
 or a symlink, and installing twice does not add them twice.
@@ -189,7 +189,7 @@ Better said here than discovered later.
   the quota stops updating. The panel says so and offers **Open Claude Code** — using it once renews
   the login, and the numbers come back on their own.
 - **The subscription price comes from a table.** Pro and Max monthly prices ship in `pricing.json`
-  and are picked by the plan tier in your credential; **settings can override them, in USD or
+  and are picked by the plan the server says the account is on; **settings can override them, in USD or
   AUD**. When the tier cannot be determined the page shows the equivalent cost and **no return
   multiple** — a ratio built on a price nobody confirmed reads exactly as confidently as a correct
   one. The return counts Claude's share only: Codex is paid for separately, so its turns are in the
@@ -204,7 +204,7 @@ One third-party library: [Sparkle](https://sparkle-project.org) 2.9.6 (MIT), whi
 without it, against a stand-in that never checks.
 
 ```bash
-swift test                      # 247 tests
+swift test                      # more than 250 tests
 ./scripts/build-app.sh          # assembles and signs into build/PWE AI Bar.app
 open "build/PWE AI Bar.app"
 ```
