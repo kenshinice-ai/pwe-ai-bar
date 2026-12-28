@@ -8,18 +8,27 @@ mkdir -p "$DIR" 2>/dev/null || exit 0
 KIND="${1:-waiting}"
 case "$KIND" in waiting|answered|finished|failed) ;; *) exit 0 ;; esac
 
+# Claude Code sends one Notification event for many things, and most of them wait for nobody.
+# These are the ones that are news and not a question. A type that is not listed still counts, and
+# so does a payload with no type at all (older Claude Code): missing a stalled session costs more
+# than one alert too many. Names from code.claude.com/docs/en/hooks, 2026-12-29.
+QUIET=" auth_success auth_storage_failure elicitation_complete elicitation_response agent_completed \
+quota_auto_resume_fired quota_auto_resume_stale quota_auto_resume_disabled plugin_notification "
+
 # /usr/bin/python3 is only a real interpreter once the Command Line Tools (or Xcode) are
 # installed. Without them it is a stub that offers to install them, and a hook that shells out
 # to it silently records nothing. `xcode-select -p` answers without prompting.
 if [ -z "${PWEBAR_NO_PYTHON:-}" ] && [ -x /usr/bin/python3 ] \
    && { [ "$(uname)" != "Darwin" ] || /usr/bin/xcode-select -p >/dev/null 2>&1; }; then
-PWEBAR_KIND="$KIND" PWEBAR_SPOOL="$DIR" /usr/bin/python3 -c '
+PWEBAR_KIND="$KIND" PWEBAR_SPOOL="$DIR" PWEBAR_QUIET="$QUIET" /usr/bin/python3 -c '
 import json, os, sys, time, uuid
 try:
     o = json.load(sys.stdin)
     if not isinstance(o, dict):
         sys.exit(0)
     kind = os.environ["PWEBAR_KIND"]
+    if kind == "waiting" and o.get("notification_type") in os.environ["PWEBAR_QUIET"].split():
+        sys.exit(0)
     ident = uuid.uuid4().hex
     rec = {"event_id": ident, "kind": kind, "provider": "claude", "at": time.time(),
            "session": str(o.get("session_id") or ""), "cwd": str(o.get("cwd") or ""),
@@ -60,6 +69,10 @@ field() {
     v="$(printf '%s' "$PAYLOAD" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')"
     [ "${#v}" -le 4096 ] && printf '%s' "$v"
 }
+if [ "$KIND" = "waiting" ]; then
+    TYPE="$(field notification_type)"
+    [ -n "$TYPE" ] && case "$QUIET" in *" $TYPE "*) exit 0 ;; esac
+fi
 SESSION="$(field session_id)"
 CWD="$(field cwd)"
 TEXT=""

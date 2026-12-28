@@ -251,4 +251,50 @@ final class HookTests: XCTestCase {
         let answered = try XCTUnwrap(events.first { $0.id == "s-2" })
         XCTAssertFalse(answered.text.contains("private"))
     }
+
+    /// Runs the real script once, the way Claude Code does.
+    private func runHook(_ kind: String, _ payload: String, in root: URL, python: Bool = true) throws {
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let process = Process(); let input = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/bash")
+        process.arguments = [project.appendingPathComponent("hooks/pwe-ai-bar-hook.sh").path, kind]
+        var environment = ["PWEBAR_EVENT_DIR": root.path]
+        if !python { environment["PWEBAR_NO_PYTHON"] = "1" }
+        process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+        process.standardInput = input
+        try process.run()
+        input.fileHandleForWriting.write(Data(payload.utf8))
+        try input.fileHandleForWriting.close()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+    }
+
+    private func recorded(_ root: URL) throws -> [AgentEvent] {
+        try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("events"),
+                                                    includingPropertiesForKeys: nil)
+            .compactMap { HookProvider.decode(try Data(contentsOf: $0)) }
+    }
+
+    /// Claude Code sends one Notification event for many things. Signing in, a background agent
+    /// finishing and a quota coming back were all recorded as "waiting on you", with a sound.
+    func testOnlyAQuestionCountsAsWaiting() throws {
+        let asks = ["permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input",
+                    "something_new"]
+        let news = ["auth_success", "auth_storage_failure", "elicitation_complete", "elicitation_response",
+                    "agent_completed", "quota_auto_resume_fired", "quota_auto_resume_stale",
+                    "quota_auto_resume_disabled", "plugin_notification"]
+        for python in [true, false] {
+            for type in asks + news {
+                let space = try TestSpace()
+                try runHook("waiting", #"{"session_id":"s","message":"m","notification_type":"\#(type)"}"#,
+                            in: space.root, python: python)
+                XCTAssertEqual(try recorded(space.root).map(\.kind), asks.contains(type) ? [.waiting] : [],
+                               "\(type), python: \(python)")
+            }
+            // Older Claude Code sends no type. That still counts, as it always has.
+            let space = try TestSpace()
+            try runHook("waiting", #"{"session_id":"s","message":"m"}"#, in: space.root, python: python)
+            XCTAssertEqual(try recorded(space.root).map(\.kind), [.waiting])
+        }
+    }
 }
