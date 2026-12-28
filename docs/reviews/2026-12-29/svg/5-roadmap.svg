@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 890" width="1320" height="890" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d"><title id="t">5 先后顺序</title><desc id="d">三批改动的条目、力气、做完的标准</desc><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#565D69"/></marker></defs><rect x="0" y="0" width="1320" height="890" rx="0" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1320" height="92" rx="0" fill="#0E1729"/>
+<rect x="0" y="92" width="1320" height="4" rx="0" fill="#F5B335"/>
+<text x="40" y="42" font-size="26" fill="#FFFFFF" text-anchor="start" font-weight="700">5 先后顺序</text>
+<text x="40" y="72" font-size="15" fill="#C9CEDA" text-anchor="start">三批，各发一版。每批写明做完怎么算数。力气：小半天内，中一到两天。</text>
+<rect x="40" y="120" width="1240" height="84" rx="10" fill="#FBF1DC" stroke="#A16207" stroke-width="1.5"/>
+<text x="58" y="148" font-size="17" fill="#A16207" text-anchor="start" font-weight="700">开工前，等 Lee 定三件</text>
+<text x="58" y="180" font-size="16" fill="#0C0A09" text-anchor="start">① 从哪一批开始　② 说完了没动，算不算在等你　③ 选「菜单栏」还弹不弹通知（第二批才用到）</text>
+<rect x="40" y="228" width="392" height="568" rx="12" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<rect x="40" y="228" width="392" height="8" rx="4" fill="#C0392B"/>
+<text x="58" y="268" font-size="20" fill="#0C0A09" text-anchor="start" font-weight="700">第一批 · 1.7.2</text>
+<text x="58" y="296" font-size="16" fill="#565D69" text-anchor="start">提醒说真话，测速不失忆</text>
+<rect x="58" y="314" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="77" y="331" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A1</text>
+<text x="108" y="332" font-size="16" fill="#0C0A09" text-anchor="start">只有真的卡住才算在等你</text>
+<text x="414" y="332" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="58" y="352" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="77" y="369" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A2</text>
+<text x="108" y="370" font-size="16" fill="#0C0A09" text-anchor="start">批准后立刻消失</text>
+<text x="414" y="370" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="58" y="390" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="77" y="407" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A3</text>
+<text x="108" y="408" font-size="16" fill="#0C0A09" text-anchor="start">走开后推送发得出去</text>
+<text x="414" y="408" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="58" y="428" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="77" y="445" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A4</text>
+<text x="108" y="446" font-size="16" fill="#0C0A09" text-anchor="start">换新登录不丢记录</text>
+<text x="414" y="446" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="58" y="466" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="77" y="483" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C1</text>
+<text x="108" y="484" font-size="16" fill="#0C0A09" text-anchor="start">按真实精度预测</text>
+<text x="414" y="484" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="58" y="504" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="77" y="521" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A5</text>
+<text x="108" y="522" font-size="16" fill="#0C0A09" text-anchor="start">被拒绝后还会再试</text>
+<text x="414" y="522" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="58" y="542" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="77" y="559" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A6</text>
+<text x="108" y="560" font-size="16" fill="#0C0A09" text-anchor="start">说明和 README 改对</text>
+<text x="414" y="560" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="58" y="580" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="77" y="597" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B5</text>
+<text x="108" y="598" font-size="16" fill="#0C0A09" text-anchor="start">卸载不留坏钩子</text>
+<text x="414" y="598" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="54" y="676" width="364" height="106" rx="8" fill="#E6F3EB"/>
+<text x="68" y="702" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">做完怎么算数</text>
+<text x="68" y="728.0" font-size="15" fill="#0C0A09" text-anchor="start">四种通知各记对。离座五分钟推一次。隔一天，周</text>
+<text x="68" y="749.75" font-size="15" fill="#0C0A09" text-anchor="start">额度窗口只剩一份记录。</text>
+<polyline points="436,500 460,500" fill="none" stroke="#565D69" stroke-width="2" marker-end="url(#a)"/>
+<rect x="464" y="228" width="392" height="568" rx="12" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<rect x="464" y="228" width="392" height="8" rx="4" fill="#A16207"/>
+<text x="482" y="268" font-size="20" fill="#0C0A09" text-anchor="start" font-weight="700">第二批 · 1.7.3</text>
+<text x="482" y="296" font-size="16" fill="#565D69" text-anchor="start">第一次用不迷路</text>
+<rect x="482" y="314" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="331" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B1</text>
+<text x="532" y="332" font-size="16" fill="#0C0A09" text-anchor="start">没装就不显示</text>
+<text x="838" y="332" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="482" y="352" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="369" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B2</text>
+<text x="532" y="370" font-size="16" fill="#0C0A09" text-anchor="start">先出额度，再扫日志</text>
+<text x="838" y="370" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="482" y="390" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="407" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B3</text>
+<text x="532" y="408" font-size="16" fill="#0C0A09" text-anchor="start">图标挡住还有门</text>
+<text x="838" y="408" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="482" y="428" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="445" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B4</text>
+<text x="532" y="446" font-size="16" fill="#0C0A09" text-anchor="start">落点各是各的</text>
+<text x="838" y="446" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="482" y="466" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="483" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B6</text>
+<text x="532" y="484" font-size="16" fill="#0C0A09" text-anchor="start">数字看得懂，换截图</text>
+<text x="838" y="484" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="482" y="504" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="521" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B7</text>
+<text x="532" y="522" font-size="16" fill="#0C0A09" text-anchor="start">去看看回到终端</text>
+<text x="838" y="522" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="482" y="542" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="501" y="559" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B8</text>
+<text x="532" y="560" font-size="16" fill="#0C0A09" text-anchor="start">读屏、键盘、对比度</text>
+<text x="838" y="560" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="482" y="580" width="38" height="24" rx="12" fill="#565D69"/>
+<text x="501" y="597" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B9</text>
+<text x="532" y="598" font-size="16" fill="#0C0A09" text-anchor="start">推送能自己试</text>
+<text x="838" y="598" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="478" y="676" width="364" height="106" rx="8" fill="#E6F3EB"/>
+<text x="492" y="702" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">做完怎么算数</text>
+<text x="492" y="728.0" font-size="15" fill="#0C0A09" text-anchor="start">全新用户账户里走一遍，每一步都不用查说明。旁</text>
+<text x="492" y="749.75" font-size="15" fill="#0C0A09" text-anchor="start">白能走完设置。</text>
+<polyline points="860,500 884,500" fill="none" stroke="#565D69" stroke-width="2" marker-end="url(#a)"/>
+<rect x="888" y="228" width="392" height="568" rx="12" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<rect x="888" y="228" width="392" height="8" rx="4" fill="#565D69"/>
+<text x="906" y="268" font-size="20" fill="#0C0A09" text-anchor="start" font-weight="700">第三批 · 1.8.0</text>
+<text x="906" y="296" font-size="16" fill="#565D69" text-anchor="start">更准，更省，更好维护</text>
+<rect x="906" y="314" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="925" y="331" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C3</text>
+<text x="956" y="332" font-size="16" fill="#0C0A09" text-anchor="start">坏一个字段只丢一个</text>
+<text x="1262" y="332" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="906" y="352" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="925" y="369" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C2</text>
+<text x="956" y="370" font-size="16" fill="#0C0A09" text-anchor="start">上下文按模型算</text>
+<text x="1262" y="370" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="906" y="390" width="38" height="24" rx="12" fill="#565D69"/>
+<text x="925" y="407" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C4</text>
+<text x="956" y="408" font-size="16" fill="#0C0A09" text-anchor="start">固定间隔真的固定</text>
+<text x="1262" y="408" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="906" y="428" width="38" height="24" rx="12" fill="#565D69"/>
+<text x="925" y="445" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C5</text>
+<text x="956" y="446" font-size="16" fill="#0C0A09" text-anchor="start">退出、管道、定时器</text>
+<text x="1262" y="446" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="906" y="466" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="925" y="483" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C6</text>
+<text x="956" y="484" font-size="16" fill="#0C0A09" text-anchor="start">自动构建和第二台 Mac</text>
+<text x="1262" y="484" font-size="15" fill="#565D69" text-anchor="end">中</text>
+<rect x="906" y="504" width="38" height="24" rx="12" fill="#565D69"/>
+<text x="925" y="521" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">C7</text>
+<text x="956" y="522" font-size="16" fill="#0C0A09" text-anchor="start">交接文档瘦身</text>
+<text x="1262" y="522" font-size="15" fill="#565D69" text-anchor="end">小</text>
+<rect x="902" y="676" width="364" height="106" rx="8" fill="#E6F3EB"/>
+<text x="916" y="702" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">做完怎么算数</text>
+<text x="916" y="728.0" font-size="15" fill="#0C0A09" text-anchor="start">服务器坏一天，请求不超过 30 个。另一台 Mac 照</text>
+<text x="916" y="749.75" font-size="15" fill="#0C0A09" text-anchor="start">着步骤能打出安装盘。</text>
+<text x="40" y="830" font-size="15" fill="#0C0A09" text-anchor="start">批内顺序：A1 先于 A3，否则手机会被误报刷屏。A4 和 C1 一起做。B5 的补丁要赶在下一次发版之前，所以放第一批。</text>
+<rect x="40" y="850" width="30" height="18" rx="9" fill="#C0392B"/>
+<text x="78" y="864" font-size="15" fill="#0C0A09" text-anchor="start">高：核心承诺落空</text>
+<rect x="220.0" y="850" width="30" height="18" rx="9" fill="#A16207"/>
+<text x="258.0" y="864" font-size="15" fill="#0C0A09" text-anchor="start">中：绊倒一部分人</text>
+<rect x="400.0" y="850" width="30" height="18" rx="9" fill="#565D69"/>
+<text x="438.0" y="864" font-size="15" fill="#0C0A09" text-anchor="start">低：顺手修</text></svg>

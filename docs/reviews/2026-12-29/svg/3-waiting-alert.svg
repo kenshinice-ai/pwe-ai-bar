@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 780" width="1320" height="780" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d"><title id="t">3 等待提醒，改前改后</title><desc id="d">一段三十分钟的时间线，对比菜单栏和手机推送在改前改后的表现</desc><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#565D69"/></marker></defs><rect x="0" y="0" width="1320" height="780" rx="0" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1320" height="92" rx="0" fill="#0E1729"/>
+<rect x="0" y="92" width="1320" height="4" rx="0" fill="#F5B335"/>
+<text x="40" y="42" font-size="26" fill="#FFFFFF" text-anchor="start" font-weight="700">3 等待提醒，改前改后</text>
+<text x="40" y="72" font-size="15" fill="#C9CEDA" text-anchor="start">同一段半小时：你起身，Claude 来要权限，你回来批准，命令跑完。</text>
+<polyline points="230.0,178 230.0,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="230.0" y="142" font-size="15" fill="#0C0A09" text-anchor="start" font-weight="700">第 0 分　你起身</text>
+<polyline points="299.3333333333333,178 299.3333333333333,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="299.3333333333333" y="166" font-size="15" fill="#0C0A09" text-anchor="middle" font-weight="700">第 2 分　它要权限</text>
+<polyline points="403.33333333333337,178 403.33333333333337,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="403.33333333333337" y="142" font-size="15" fill="#0C0A09" text-anchor="start" font-weight="700">第 5 分　算你离座</text>
+<polyline points="646.0,178 646.0,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="646.0" y="166" font-size="15" fill="#0C0A09" text-anchor="middle" font-weight="700">第 12 分　你回来点允许</text>
+<polyline points="992.6666666666666,178 992.6666666666666,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="992.6666666666666" y="142" font-size="15" fill="#0C0A09" text-anchor="middle" font-weight="700">第 22 分　它说完了</text>
+<polyline points="1131.3333333333335,178 1131.3333333333335,640" fill="none" stroke="#D9D4CC" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="1131.3333333333335" y="166" font-size="15" fill="#0C0A09" text-anchor="middle" font-weight="700">第 26 分　你开始打字</text>
+<rect x="24" y="190" width="1272" height="200" rx="12" fill="#FBEAE7"/>
+<text x="40" y="218" font-size="18" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<text x="40" y="260" font-size="16" fill="#0C0A09" text-anchor="start" font-weight="700">菜单栏「在等你」</text>
+<rect x="230" y="232" width="1040" height="44" rx="6" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<rect x="299.3333333333333" y="232" width="346.6666666666667" height="44" rx="6" fill="#1E7A46"/>
+<text x="472.66666666666663" y="260" font-size="15" fill="#FFFFFF" text-anchor="middle" font-weight="700">真的在等</text>
+<rect x="646.0" y="232" width="346.66666666666663" height="44" rx="6" fill="#C0392B"/>
+<text x="819.3333333333333" y="260" font-size="15" fill="#FFFFFF" text-anchor="middle" font-weight="700">A2 已经批准，还在催</text>
+<rect x="1027.3333333333335" y="232" width="104.0" height="44" rx="6" fill="#C0392B"/>
+<text x="1079.3333333333335" y="260" font-size="15" fill="#FFFFFF" text-anchor="middle" font-weight="700">A1 误报</text>
+<text x="40" y="330" font-size="16" fill="#0C0A09" text-anchor="start" font-weight="700">手机推送</text>
+<rect x="230" y="302" width="1040" height="44" rx="6" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="659.8666666666667" y="330" font-size="15" fill="#C0392B" text-anchor="middle" font-weight="700">A3 第 2 分那一刻你「还在」，之后不再看，所以一直没有推</text>
+<rect x="24" y="410" width="1272" height="200" rx="12" fill="#E6F3EB"/>
+<text x="40" y="438" font-size="18" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="40" y="480" font-size="16" fill="#0C0A09" text-anchor="start" font-weight="700">菜单栏「在等你」</text>
+<rect x="230" y="452" width="1040" height="44" rx="6" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<rect x="299.3333333333333" y="452" width="346.6666666666667" height="44" rx="6" fill="#1E7A46"/>
+<text x="472.66666666666663" y="480" font-size="15" fill="#FFFFFF" text-anchor="middle" font-weight="700">真的在等</text>
+<text x="40" y="550" font-size="16" fill="#0C0A09" text-anchor="start" font-weight="700">手机推送</text>
+<rect x="230" y="522" width="1040" height="44" rx="6" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<circle cx="403.33333333333337" cy="544" r="11" fill="#1E7A46"/>
+<text x="425.33333333333337" y="550" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">推一次：离座满五分钟，还在等</text>
+<rect x="40" y="649" width="26" height="16" rx="4" fill="#1E7A46"/>
+<text x="74" y="662" font-size="15" fill="#0C0A09" text-anchor="start">提醒说的是真的</text>
+<rect x="220" y="649" width="26" height="16" rx="4" fill="#C0392B"/>
+<text x="254" y="662" font-size="15" fill="#0C0A09" text-anchor="start">提醒说错了，或该来没来</text>
+<text x="40" y="700" font-size="15" fill="#565D69" text-anchor="start">A1 跑过钩子脚本，证实。A3 读代码，确定。A2 是推断，要在 Mac 上试一次，步骤在 HANDOFF。</text>
+<text x="40" y="732" font-size="15" fill="#565D69" text-anchor="start">误报最多挂 30 分钟，除非你打字或这一轮结束。</text></svg>

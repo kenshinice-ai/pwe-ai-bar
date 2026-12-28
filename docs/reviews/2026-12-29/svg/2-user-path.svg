@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 800" width="1320" height="800" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d"><title id="t">2 用户路径</title><desc id="d">从下载到卸载六段路，每段现在的问题和改后的样子</desc><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#565D69"/></marker></defs><rect x="0" y="0" width="1320" height="800" rx="0" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1320" height="92" rx="0" fill="#0E1729"/>
+<rect x="0" y="92" width="1320" height="4" rx="0" fill="#F5B335"/>
+<text x="40" y="42" font-size="26" fill="#FFFFFF" text-anchor="start" font-weight="700">2 用户路径</text>
+<text x="40" y="72" font-size="15" fill="#C9CEDA" text-anchor="start">一个第一次听说它的人，从下载到卸载。圆点越红，越容易在这一步放弃或不再信它。</text>
+<polyline points="136.0,150 1184.0,150" fill="none" stroke="#D9D4CC" stroke-width="4"/>
+<circle cx="136.0" cy="150" r="22" fill="#C0392B"/>
+<text x="136.0" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+<text x="136.0" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">下载安装</text>
+<rect x="40.0" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="54.0" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="54.0" y="264" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="73.0" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A6</text>
+<text x="54.0" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">让他点「始终允许」，</text>
+<text x="54.0" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">可那个框不会出现</text>
+<rect x="40.0" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="54.0" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="54.0" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">说明和实际一致，三句</text>
+<text x="54.0" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">话讲完</text>
+<circle cx="345.6" cy="150" r="22" fill="#A16207"/>
+<text x="345.6" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+<text x="345.6" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">第一次打开</text>
+<rect x="249.6" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="263.6" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="263.6" y="264" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="282.6" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B3</text>
+<text x="263.6" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">图标被刘海挡住，没有</text>
+<text x="263.6" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">别的门</text>
+<rect x="263.6" y="354.5" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="282.6" y="371.5" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B2</text>
+<text x="263.6" y="399.5" font-size="15" fill="#0C0A09" text-anchor="start">要等日志扫完，战绩先</text>
+<text x="263.6" y="421.25" font-size="15" fill="#0C0A09" text-anchor="start">显示 $0.00</text>
+<rect x="263.6" y="445.0" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="282.6" y="462.0" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B1</text>
+<text x="263.6" y="490.0" font-size="15" fill="#0C0A09" text-anchor="start">没装 Codex 也有一行坏</text>
+<text x="263.6" y="511.75" font-size="15" fill="#0C0A09" text-anchor="start">掉的样子</text>
+<rect x="249.6" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="263.6" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="263.6" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">自动打开一次面板，额</text>
+<text x="263.6" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">度先出来</text>
+<circle cx="555.2" cy="150" r="22" fill="#C0392B"/>
+<text x="555.2" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+<text x="555.2" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">第一天干活</text>
+<rect x="459.2" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="473.2" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="473.2" y="264" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="492.2" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A1</text>
+<text x="473.2" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">每轮说完 60 秒后，都喊</text>
+<text x="473.2" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">「在等你」</text>
+<rect x="473.2" y="354.5" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="492.2" y="371.5" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A2</text>
+<text x="473.2" y="399.5" font-size="15" fill="#0C0A09" text-anchor="start">批准之后还在催</text>
+<rect x="473.2" y="423.25" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="492.2" y="440.25" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B6</text>
+<text x="473.2" y="468.25" font-size="15" fill="#0C0A09" text-anchor="start">这时看不出 62% 是剩还</text>
+<text x="473.2" y="490.0" font-size="15" fill="#0C0A09" text-anchor="start">是用</text>
+<rect x="459.2" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="473.2" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="473.2" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">只有真的卡住才叫，批</text>
+<text x="473.2" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">准就停</text>
+<circle cx="764.8" cy="150" r="22" fill="#C0392B"/>
+<text x="764.8" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+<text x="764.8" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">离开座位</text>
+<rect x="668.8" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="682.8" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="682.8" y="264" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="701.8" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A3</text>
+<text x="682.8" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">先走开，它后来才问：</text>
+<text x="682.8" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">手机收不到</text>
+<rect x="682.8" y="354.5" width="38" height="24" rx="12" fill="#565D69"/>
+<text x="701.8" y="371.5" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B9</text>
+<text x="682.8" y="399.5" font-size="15" fill="#0C0A09" text-anchor="start">推送填错也不说</text>
+<rect x="668.8" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="682.8" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="682.8" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">离座满五分钟还在等，</text>
+<text x="682.8" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">就推一次</text>
+<circle cx="974.4" cy="150" r="22" fill="#C0392B"/>
+<text x="974.4" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">5</text>
+<text x="974.4" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">第二天早上</text>
+<rect x="878.4" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="892.4" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="892.4" y="264" width="38" height="24" rx="12" fill="#C0392B"/>
+<text x="911.4" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A4</text>
+<text x="892.4" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">换过登录，测速从头来，</text>
+<text x="892.4" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">周预测说不准</text>
+<rect x="892.4" y="354.5" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="911.4" y="371.5" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">A5</text>
+<text x="892.4" y="399.5" font-size="15" fill="#0C0A09" text-anchor="start">被拒绝一次，点刷新也</text>
+<text x="892.4" y="421.25" font-size="15" fill="#0C0A09" text-anchor="start">没用</text>
+<rect x="878.4" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="892.4" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="892.4" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">记录接得上，第一天就</text>
+<text x="892.4" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">敢下结论</text>
+<circle cx="1184.0" cy="150" r="22" fill="#A16207"/>
+<text x="1184.0" y="157" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">6</text>
+<text x="1184.0" y="202" font-size="18" fill="#0C0A09" text-anchor="middle" font-weight="700">更新和卸载</text>
+<rect x="1088.0" y="224" width="192" height="330" rx="10" fill="#FFFFFF" stroke="#D9D4CC" stroke-width="1.5"/>
+<text x="1102.0" y="250" font-size="15" fill="#C0392B" text-anchor="start" font-weight="700">现在</text>
+<rect x="1102.0" y="264" width="38" height="24" rx="12" fill="#A16207"/>
+<text x="1121.0" y="281" font-size="14" fill="#FFFFFF" text-anchor="middle" font-weight="700">B5</text>
+<text x="1102.0" y="309.0" font-size="15" fill="#0C0A09" text-anchor="start">彻底卸载后，留下的钩</text>
+<text x="1102.0" y="330.75" font-size="15" fill="#0C0A09" text-anchor="start">子每次都报错</text>
+<rect x="1088.0" y="572" width="192" height="122" rx="10" fill="#E6F3EB" stroke="#1E7A46" stroke-width="1.5"/>
+<text x="1102.0" y="598" font-size="15" fill="#1E7A46" text-anchor="start" font-weight="700">改后</text>
+<text x="1102.0" y="624.0" font-size="15" fill="#0C0A09" text-anchor="start">先移除钩子再卸载，不</text>
+<text x="1102.0" y="645.75" font-size="15" fill="#0C0A09" text-anchor="start">留报错</text>
+<rect x="40" y="732" width="30" height="18" rx="9" fill="#C0392B"/>
+<text x="78" y="746" font-size="15" fill="#0C0A09" text-anchor="start">高：核心承诺落空</text>
+<rect x="220.0" y="732" width="30" height="18" rx="9" fill="#A16207"/>
+<text x="258.0" y="746" font-size="15" fill="#0C0A09" text-anchor="start">中：绊倒一部分人</text>
+<rect x="400.0" y="732" width="30" height="18" rx="9" fill="#565D69"/>
+<text x="438.0" y="746" font-size="15" fill="#0C0A09" text-anchor="start">低：顺手修</text>
+<text x="555.0" y="746" font-size="15" fill="#565D69" text-anchor="start">一步里取最重的一条给圆点上色</text></svg>
