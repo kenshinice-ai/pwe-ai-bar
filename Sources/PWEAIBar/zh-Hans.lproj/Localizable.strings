@@ -333,3 +333,5 @@
 "login.opening" = "PWE AI Bar —— 正在打开 Claude Code。";
 "login.opening.renews" = "用它一下就会续期登录，菜单栏里的额度随后自动恢复。";
 "login.opening.allow" = "如果 macOS 询问钥匙串，选「始终允许」。";
+"cli.hooks.removed" = "Claude Code 的设置里没有 PWE AI Bar 的钩子了。";
+"cli.hooks.kept" = "没法安全地改 Claude Code 的设置，所以什么都没动。请看一下 ~/.claude/settings.json。";

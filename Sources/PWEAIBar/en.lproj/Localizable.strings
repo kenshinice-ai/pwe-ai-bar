@@ -43,6 +43,8 @@
 "channel.weekScoped" = "Weekly · %@";
 "chart.nowPartial" = "now · partial";
 "chart.peak" = "peak %@/h";
+"cli.hooks.kept" = "Claude Code's settings could not be changed safely, so nothing was. Check ~/.claude/settings.json.";
+"cli.hooks.removed" = "PWE AI Bar's hooks are not in Claude Code's settings.";
 "codex.credits" = "%@ credits left";
 "codex.credits.unlimited" = "Unlimited credits";
 "codex.extraCredits" = "Extra credits";

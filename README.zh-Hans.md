@@ -42,6 +42,10 @@ brew install --cask kenshinice-ai/tap/pwe-ai-bar
 已经登录 Claude Code 的话，应用直接复用那个登录 —— 不用重新输账号，也不会弹钥匙串授权框。
 为什么不用，见下面「它不问你要密码」。
 
+**卸载。** 装过会话事件的话，先移除：**设置 → 数据来源 → 会话事件 → 移除**。
+然后运行 `brew uninstall --cask pwe-ai-bar`，或者把 app 拖进废纸篓。
+钩子写在 Claude Code 自己的设置里，删掉 app 不会带走它们。
+
 ---
 
 ## 它做什么

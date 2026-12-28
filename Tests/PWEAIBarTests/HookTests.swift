@@ -298,4 +298,15 @@ final class HookTests: XCTestCase {
             XCTAssertEqual(try recorded(space.root).map(\.kind), [.waiting])
         }
     }
+
+    /// Hooks left in Claude Code's settings go on calling the script. Uninstalling may take
+    /// everything else, but not that file, or every event in every session reports an error.
+    func testTheCaskLeavesTheScriptThatHooksStillCall() throws {
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cask = try String(contentsOf: project.appendingPathComponent("Casks/pwe-ai-bar.rb"), encoding: .utf8)
+        let zapped = cask.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("\"~/.cache") }
+        XCTAssertFalse(zapped.isEmpty)
+        XCTAssertFalse(zapped.contains { $0.contains("hook.sh") || $0.hasPrefix("\"~/.cache/pwe-ai-bar\"") }, "\(zapped)")
+    }
 }

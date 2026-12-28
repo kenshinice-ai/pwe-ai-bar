@@ -43,6 +43,10 @@ and would never see the Chinese build, so both are offered explicitly.
 If you are already signed in to Claude Code, the app reuses that login — no re-entering an account,
 and no keychain authorisation dialog either. Why not, below.
 
+**Uninstalling.** If you installed session events, take them out first: **Settings → Sources →
+Session events → Remove**. Then `brew uninstall --cask pwe-ai-bar`, or drag the app to the Bin. The
+hooks live in Claude Code's own settings, so deleting the app does not take them with it.
+
 ---
 
 ## What it does

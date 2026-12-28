@@ -26,6 +26,15 @@ enum PWEAIBarMain {
             print(SettingsView.version)
             return
         }
+        // What Settings ▸ Session events ▸ Remove does, for somebody who is uninstalling from a
+        // script. Exits non-zero when the settings file was left alone, which is what an unreadable
+        // or symlinked one gets.
+        if CommandLine.arguments.contains("--remove-hooks") {
+            let removed = HookProvider.uninstall()
+            print(removed ? L("cli.hooks.removed", "PWE AI Bar's hooks are not in Claude Code's settings.")
+                          : L("cli.hooks.kept", "Claude Code's settings could not be changed safely, so nothing was. Check ~/.claude/settings.json."))
+            exit(removed ? 0 : 1)
+        }
         if CommandLine.arguments.contains("--selfcheck") {
             exit(Probe.selfcheck() ? 0 : 1)
         }
