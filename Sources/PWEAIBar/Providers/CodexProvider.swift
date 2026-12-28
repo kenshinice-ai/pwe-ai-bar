@@ -19,13 +19,14 @@ actor CodexProvider {
     /// Only this one talks to the machine. The live server is opt-in rather than a default, so
     /// a test that forgets to pass one cannot silently spawn a process and assert against
     /// whatever the developer's own account happens to say today.
-    static let shared = CodexProvider(server: .shared)
+    static let shared = CodexProvider(server: .shared, installed: CodexProvider.present)
     static let sessions = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".codex/sessions")
     private let root: URL
     private let now: () -> Date
     private let tailBytes: Int
     private let server: CodexAppServer?
+    private let installed: () -> Bool
     private var live: CodexAppServer.Reading?
     /// When the reading in hand was actually taken, and when we last tried. Kept apart on
     /// purpose: a failed attempt used to overwrite the success time, so a miss *extended* the
@@ -38,8 +39,18 @@ actor CodexProvider {
     private(set) var extras = CodexExtras()
 
     init(root: URL = CodexProvider.sessions, now: @escaping () -> Date = Date.init,
-         tailBytes: Int = 4 << 20, server: CodexAppServer? = nil) {
+         tailBytes: Int = 4 << 20, server: CodexAppServer? = nil,
+         installed: @escaping () -> Bool = { true }) {
         self.root = root; self.now = now; self.tailBytes = tailBytes; self.server = server
+        self.installed = installed
+    }
+
+    /// Whether Codex is on this Mac, or has ever run here. Codex is tracked from the first launch,
+    /// so without this somebody who only uses Claude had a second row that looked broken, and a dash
+    /// beside their quota, from the day they installed the app.
+    static func present() -> Bool {
+        CodexAppServer.executable() != nil
+            || FileManager.default.fileExists(atPath: sessions.deletingLastPathComponent().path)
     }
 
     /// Ask the app server first, fall back to the logs. The logs are a record of the last time
@@ -145,7 +156,7 @@ actor CodexProvider {
                                    title: L("codex.extraCredits", "Extra credits"), percent: nil, severity: .critical,
                                    note: L("verdict.spent", "Spent"), observedAt: c.at, confirmedExhausted: true))
         }
-        if out.isEmpty {
+        if out.isEmpty, installed() {
             out.append(QuotaWindow(id: "codex_unknown", provider: .codex, channel: .codex,
                                    title: L("codex.quota", "Quota"), percent: nil, note: L("note.noReading", "no valid reading yet"),
                                    observedAt: date, isStale: true))

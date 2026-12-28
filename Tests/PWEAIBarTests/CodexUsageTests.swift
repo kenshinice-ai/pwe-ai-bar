@@ -185,4 +185,14 @@ final class CodexUsageTests: XCTestCase {
         XCTAssertEqual(r.cacheWriteMultiple, 1.25)
         XCTAssertEqual(r.cacheReadMultiple, 0.10)
     }
+
+    /// Codex is on by default. On a Mac that has never had it, that was a row saying "no valid
+    /// reading yet" for ever, which reads as this app being broken.
+    func testAMacWithoutCodexHasNoCodexRow() async throws {
+        let space = try TestSpace()
+        let absent = await CodexProvider(root: space.root, installed: { false }).windows()
+        XCTAssertTrue(absent.isEmpty)
+        let silent = await CodexProvider(root: space.root, installed: { true }).windows()
+        XCTAssertEqual(silent.map(\.id), ["codex_unknown"], "installed and unreadable still says so")
+    }
 }
