@@ -17,8 +17,8 @@ cask "pwe-ai-bar" do
   # From 1.7.0 the app updates itself with Sparkle. With this, `brew upgrade` compares the app's
   # own version and replaces only a copy older than this cask (Homebrew 6.0.0).
   auto_updates true
-  depends_on macos: :ventura
   depends_on arch: :arm64
+  depends_on macos: :ventura
 
   app "PWE AI Bar.app"
 
