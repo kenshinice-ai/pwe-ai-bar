@@ -18,7 +18,7 @@ But its real job is to find you at the moment it is your turn.
 
 <img src="docs/panel-en-dark.png" alt="Panel, dark" width="330"> <img src="docs/panel-en-light.png" alt="Panel, light" width="330">
 
-<sub>English and 简体中文, following the Mac or set in the app. The panels are real usage on the author's Mac (1.6.8, 2026-10-18); the menu bar strip uses sample figures, drawn by the app.</sub>
+<sub>English and 简体中文, following the Mac or set in the app. The panels are real usage on the author's Mac (1.8.0, 2026-12-30); the menu bar strip uses sample figures, drawn by the app.</sub>
 
 </div>
 
@@ -62,6 +62,14 @@ hooks live in Claude Code's own settings, so deleting the app does not take them
 - Five more, read-only (see the table below)
 - **A trophy page**: what the same work would have cost at API list prices, the return against your
   actual plan, a breakdown by model and by day, over a date range you choose
+
+What needs you is at the top, with its button: Claude waiting for an answer, or a login to renew.
+The quotas keep their order whatever they read, and one button at the foot says how old the
+figures are and reads them again.
+
+<img src="docs/settings-en.png" alt="Settings, the Display page, with a live preview of the menu bar" width="520">
+
+<sub>Settings has four pages. The strip at the top of Display is the menu bar as it will look; the figures here are samples.</sub>
 
 ### The endurance gauge
 

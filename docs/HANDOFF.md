@@ -15,15 +15,17 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，唯一的第三方依
 
 - 已发布的最新版是 **1.7.2**（2026-12-30）。GitHub release、cask、`/aibar/` 页和更新清单都是它（12-30 从线上下载核对）。
 - 校验和 `09776d3d…695a`，DMG 2,616,305 字节。
+- 已装的旧版会自己更新：本机 12-30 15:57 由 Sparkle 从 1.7.1 更新到 1.7.2（系统日志里有 `Autoupdate` 和新进程）。
+- 1.7.2 那次 CI 是红的（52682426549）：三个测试把「提问前一分钟」取成了整套测试加载的时刻，机器一慢就错。功能没有问题，已改测试。
 - 下一版是 **1.8.0**：原来分给 1.7.3 和 1.8.0 的改动（清单在 `reviews/2026-12-29-fixes/HANDOFF.md`），加上界面重做（`design-2026-12-30/PLAN.md`）。
 
 ## 等 Lee
 
-- **[动手] 打开 PWE AI Bar，点「检查更新…」，再点「Install Update」** — 推荐：本机特意留在 1.7.1，看它自己更新到 1.7.2 · 不做则本机还是旧版，仍会误报「在等你」 · 自 2026-12-30
+- **[决定] 发布 1.8.0** — 推荐：发。推送、GitHub release、homebrew-tap、工具站一起做 · 不发则已装的用户还是 1.7.2 · 自 2026-12-30
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：1.8.0。Lee 12-30 看过设置窗口后说：「可以，接着做面板 然后直接 1.8.0 大的版本」，所以 1.7.3 不单独发，并入 1.8.0；代码在本地分支 `settings-redesign`。价格表单独更新（`price-table` 分支发版前改号）· 负责：PWE AI Bar 会话 · 卡在：没有 · 自 2026-12-30
+- **[阶段] 维护** — 下一步：1.8.0。Lee 12-30 看过设置窗口后说：「可以，接着做面板 然后直接 1.8.0 大的版本」，所以 1.7.3 不单独发，并入 1.8.0；代码在本地分支 `settings-redesign`，做完了，等 Lee 说「发」。价格表单独更新（`price-table` 分支发版前改号）· 负责：PWE AI Bar 会话 · 卡在：Lee 说「发」 · 自 2026-12-30
 
 ---
 
@@ -52,6 +54,7 @@ scratch path 默认指到 `$TMPDIR/pweaibar-spm`；手跑 `swift test` 时自己
 |---|---|
 | `--credentials` | 走 app 的同一条路径只读查询额度（以「人按刷新」的身份，钥匙串问了会等人答），并打印登录最近写入与到期时间 —— 机制二的验证方法。`--credentials-read-only` 是它的别名 |
 | `--settings-demo [general\|display\|alerts\|tools]` | 打开真的设置窗口，读数是编的，不碰 Lee 的设置、钩子和钥匙串。可加 `--state expired\|signedout\|waiting\|token\|denied`、`--notch`、`--look dark\|light`、`-language en\|zh-Hans`。关窗即退出 |
+| `--panel-demo [lean\|standard\|full]` | 打开面板，读数是编的，不联网。`--state waiting\|expired\|signedout\|token\|off`，其余参数同上 |
 | `--endurance <dir>` | 续航仪 14 个敌意状态 × 明暗两套，渲染成 PNG |
 | `--panel <dir>` | 三种密度 × 明暗，真实数据 |
 | `--probe` | 全链路 |
@@ -66,7 +69,8 @@ scratch path 默认指到 `$TMPDIR/pweaibar-spm`；手跑 `swift test` 时自己
 
 ## 还没验证过的
 
-- 已装的旧版自己更新到新版：本机特意留在 1.7.1，等 Lee 在 app 里点。不要用 `brew upgrade` 替它升级。
+- 1.8.0 用 Lee 的真实账户在菜单栏里走一遍。原因：会替换 Lee 正在用的那一份。真机核对项在 `reviews/2026-12-29-fixes/HANDOFF.md` 第二节。
+- 旁白实际念出来的内容，和只用键盘走完设置。原因：只查了每个控件有名字。
 - 点「好」之后真的注册登录项。原因：会改 Lee 的系统设置，没有代点。
 - 被旧版本写过的登录，`security` 读会不会弹框，因机器而异。本机（被 1.4.0 写过）仍静默；另一台没看过。
 - 另外五家（Cursor、Copilot、Devin、Grok、Antigravity）没有在真实账户上验证过。原因：本机一个都没装。
