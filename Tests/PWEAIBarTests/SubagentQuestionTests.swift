@@ -57,6 +57,10 @@ final class SubagentQuestionTests: XCTestCase {
             let tasks = running.map { #"{"id":"\#($0)","type":"subagent","status":"running","description":"d \"quoted\"","agent_type":"general-purpose"}"# }
             try hook("finished", #","last_assistant_message":"m","background_tasks":[\#(tasks.joined(separator: ","))]"#, python: python)
         }
+        /// The question as the reader saved it.
+        func saved() throws -> AgentEvent? {
+            try JSONDecoder().decode([String: AgentEvent].self, from: Data(contentsOf: space.root.appendingPathComponent("event-state.json")))["s"]
+        }
         func state() async -> [AgentEvent.Kind] { await reader.events().map(\.kind) }
     }
 
@@ -218,6 +222,33 @@ final class SubagentQuestionTests: XCTestCase {
         try s.write(result("asks"), to: s.agent("agent-a"))
         state = await s.state()
         XCTAssertEqual(state, [.answered])
+    }
+
+    /// The logs grow a little at a time while the app looks: rows arrive one by one and cut in half,
+    /// and a subagent's log can turn up late. Every look has to agree with reading it all afresh.
+    func testLogsThatGrowInStagesReadTheSameAsWholeOnes() async throws {
+        let main = call("asks") + call("t1", "Agent")
+        let s = try Session(main)
+        try s.write(call("sub", at: 1), to: s.agent("agent-a"))
+        try s.ask()
+        var state = await s.state()
+        XCTAssertEqual(state, [.waiting])
+        let asked = try XCTUnwrap(try s.saved()).at
+        let last = result("sub")
+        let steps: [(String, URL)] = [
+            (call("next", at: 80), s.agent("agent-b")), (said("assistant"), s.log),
+            (String(started("asks").prefix(20)), s.log), (String(started("asks").dropFirst(20)), s.log),
+            (result("next"), s.agent("agent-b")), (call("late", at: 2), s.agent("workflows/w/agent-c")),
+            (String(last.prefix(60)), s.agent("agent-a")), (String(last.dropFirst(60)), s.agent("agent-a")),
+            (said("assistant"), s.agent("agent-a")), (result("late"), s.agent("workflows/w/agent-c")),
+        ]
+        for (index, step) in steps.enumerated() {
+            try s.write(step.0, to: step.1)
+            state = await s.state()
+            let whole = SessionLog.answered(s.log, since: main.utf8.count, at: asked)
+            XCTAssertEqual(whole, index == steps.count - 1, "step \(index)")
+            XCTAssertEqual(state, [whole ? .answered : .waiting], "step \(index)")
+        }
     }
 
     /// A subagent killed long ago left its last call open. It is not what is being asked now.

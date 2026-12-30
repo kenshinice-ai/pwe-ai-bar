@@ -226,37 +226,135 @@ enum HookProvider {
 enum SessionLog {
     /// `size` is how long the log was when the question came up, and `date` is when that was.
     static func answered(_ url: URL, since size: Int, at date: Date = .distantFuture) -> Bool {
-        guard size >= 0, url.pathExtension == "jsonl",
-              let handle = try? FileHandle(forReadingFrom: url) else { return false }
-        defer { try? handle.close() }
-        let start = max(0, size - 1_048_576)
-        guard (try? handle.seek(toOffset: UInt64(start))) != nil,
-              let before = try? handle.read(upToCount: size - start) ?? Data(),
-              let after = try? handle.read(upToCount: 4_194_304) ?? Data() else { return false }
-        var waiting: [String: String] = [:]
-        var running: [String: String] = [:]
-        for row in rows(before) {
-            for (id, name) in asked(row) { waiting[id] = name }
-            for id in settled(row) { if let name = waiting.removeValue(forKey: id) { running[id] = name } }
-            for id in ended(row) { running[id] = nil }
-        }
-        // A form an MCP server puts up comes from inside a call that has already started.
-        let forms = running.filter { $0.value.hasPrefix("mcp__") }
-        let later = rows(after)
-        let settledLater = Set(later.flatMap(settled)), endedLater = Set(later.flatMap(ended))
-        let agents = subagents(of: url, at: date)
-        // A subagent is not a question itself. What it asks for is in a log of its own.
-        var calls = Set(waiting.keys)
-        let own = calls.filter { !["Agent", "Task"].contains(waiting[$0]) }
-        if !agents.isEmpty, !own.isEmpty || !forms.isEmpty || agents.contains(where: { !$0.asked.isEmpty }) { calls = own }
-        guard !calls.isEmpty || !forms.isEmpty || agents.contains(where: { !$0.asked.isEmpty }) else { return false }
-        return calls.isSubset(of: settledLater) && endedLater.isSuperset(of: forms.keys)
-            && agents.allSatisfy { $0.open.isEmpty }
+        var question = Question(log: url, size: size, date: date)
+        return question.answered()
     }
 
     /// Whether one of these subagents still has the call open that it had when the question came up.
     static func asking(_ ids: [String], of url: URL, at date: Date) -> Bool {
-        subagents(of: url, at: date).contains { ids.contains($0.id) && !$0.open.isEmpty }
+        let moment = stamp(date)
+        return subagentLogs(of: url, at: date).contains { log in
+            guard ids.contains(name(log.url)) else { return false }
+            var calls = Calls()
+            calls.read(log.url, before: moment)
+            return !calls.open.isEmpty
+        }
+    }
+
+    /// One question, and what its logs have said so far. A session can have dozens of subagents
+    /// writing megabytes while it waits, so what has been read is kept and not read again.
+    struct Question {
+        let log: URL, size: Int, date: Date
+        /// How long the logs were, together, when they were last looked through.
+        var length: Int?
+        private let moment: String
+        /// What was out in the session's own log when the question came up. It no longer changes.
+        private var out: (calls: Set<String>, agents: Set<String>, forms: Set<String>)?
+        private var main = Tail()
+        private var settledLater = Set<String>(), endedLater = Set<String>()
+        private var subagents: [URL: Calls] = [:]
+
+        init(log: URL, size: Int, date: Date) {
+            self.log = log; self.size = size; self.date = date
+            moment = SessionLog.stamp(date)
+        }
+
+        mutating func answered() -> Bool {
+            guard size >= 0, log.pathExtension == "jsonl", readMain(), let out else { return false }
+            let logs = SessionLog.subagentLogs(of: log, at: date).map(\.url)
+            var agents: [Calls] = []
+            for url in logs {
+                if subagents[url, default: Calls()].read(url, before: moment) { agents.append(subagents[url]!) }
+            }
+            // A subagent is not a question itself. What it asks for is in a log of its own.
+            let asked = agents.contains { !$0.asked.isEmpty }
+            var calls = out.calls
+            if agents.isEmpty || (calls.isEmpty && out.forms.isEmpty && !asked) { calls.formUnion(out.agents) }
+            guard !calls.isEmpty || !out.forms.isEmpty || asked else { return false }
+            return calls.isSubset(of: settledLater) && out.forms.isSubset(of: endedLater)
+                && agents.allSatisfy { $0.open.isEmpty }
+        }
+
+        private mutating func readMain() -> Bool {
+            if out == nil {
+                guard let handle = try? FileHandle(forReadingFrom: log) else { return false }
+                defer { try? handle.close() }
+                var waiting: [String: String] = [:], running: [String: String] = [:]
+                let read: Bool = autoreleasepool {
+                    let start = max(0, size - 1_048_576)
+                    guard (try? handle.seek(toOffset: UInt64(start))) != nil,
+                          let before = try? handle.read(upToCount: size - start) ?? Data() else { return false }
+                    for row in SessionLog.rows(before) {
+                        for (id, name) in SessionLog.asked(row) { waiting[id] = name }
+                        for id in SessionLog.settled(row) {
+                            if let name = waiting.removeValue(forKey: id) { running[id] = name }
+                        }
+                        for id in SessionLog.ended(row) { running[id] = nil }
+                    }
+                    return true
+                }
+                guard read else { return false }
+                let agents = Set(waiting.filter { ["Agent", "Task"].contains($0.value) }.keys)
+                // A form an MCP server puts up comes from inside a call that has already started.
+                out = (Set(waiting.keys).subtracting(agents), agents,
+                       Set(running.filter { $0.value.hasPrefix("mcp__") }.keys))
+                main.offset = size
+            }
+            var settled = settledLater, ended = endedLater
+            let read = main.read(log, limit: size + 4_194_304) { row in
+                settled.formUnion(SessionLog.settled(row))
+                ended.formUnion(SessionLog.ended(row))
+            }
+            settledLater = settled; endedLater = ended
+            return read
+        }
+    }
+
+    /// A subagent's calls: those that were out when the question came up, and those still out now.
+    struct Calls {
+        private(set) var asked = Set<String>()
+        private var later = Set<String>()
+        private var tail = Tail()
+        var open: Set<String> { asked.subtracting(later) }
+
+        @discardableResult
+        mutating func read(_ url: URL, before moment: String) -> Bool {
+            var asked = asked, later = later
+            let read = tail.read(url, last: 4_194_304) { row in
+                if (row["timestamp"] as? String ?? "") <= moment {
+                    asked.formUnion(SessionLog.asked(row).keys)
+                    asked.subtract(SessionLog.settled(row))
+                } else {
+                    later.formUnion(SessionLog.settled(row))
+                }
+            }
+            self.asked = asked; self.later = later
+            return read
+        }
+    }
+
+    /// How far into a log has been read. Logs only ever grow, so the next look starts there.
+    struct Tail {
+        var offset: Int?
+
+        /// `last` is how much of a log is read the first time, and `limit` where reading stops.
+        mutating func read(_ url: URL, last: Int = .max, limit: Int = .max, row: ([String: Any]) -> Void) -> Bool {
+            guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+            defer { try? handle.close() }
+            // Each log is let go before the next is opened: together they can be 80 MB.
+            return autoreleasepool {
+                guard let end = try? handle.seekToEnd() else { return false }
+                let start = offset ?? max(0, Int(end) - last), stop = min(Int(end), limit)
+                guard start < stop else { return true }
+                guard (try? handle.seek(toOffset: UInt64(start))) != nil,
+                      let data = try? handle.read(upToCount: stop - start) else { return false }
+                SessionLog.rows(data).forEach(row)
+                // A row still being written is read again once it is whole.
+                let whole = data.lastIndex(of: 10).map { data.distance(from: data.startIndex, to: $0) + 1 } ?? 0
+                offset = start + whole
+                return true
+            }
+        }
     }
 
     /// The logs of the session's subagents that were written to in the hour before the question. One
@@ -273,28 +371,15 @@ enum SessionLog {
         }
     }
 
-    /// Per subagent: the calls that were out when the question came up, and those still out now.
-    private static func subagents(of url: URL, at date: Date) -> [(id: String, asked: Set<String>, open: Set<String>)] {
-        // Every row is stamped in this one format, so the text sorts the way the times do.
+    /// Every row is stamped in this one format, so the text sorts the way the times do.
+    private static func stamp(_ date: Date) -> String {
         let format = ISO8601DateFormatter()
         format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let moment = format.string(from: date)
-        return subagentLogs(of: url, at: date).compactMap { log in
-            guard let handle = try? FileHandle(forReadingFrom: log.url) else { return nil }
-            defer { try? handle.close() }
-            guard (try? handle.seek(toOffset: UInt64(max(0, log.size - 4_194_304)))) != nil,
-                  let data = try? handle.readToEnd() else { return nil }
-            var out = Set<String>(), later = Set<String>()
-            for row in rows(data) {
-                if (row["timestamp"] as? String ?? "") <= moment {
-                    out.formUnion(asked(row).keys)
-                    out.subtract(settled(row))
-                } else {
-                    later.formUnion(settled(row))
-                }
-            }
-            return (String(log.url.deletingPathExtension().lastPathComponent.dropFirst("agent-".count)), out, out.subtracting(later))
-        }
+        return format.string(from: date)
+    }
+
+    private static func name(_ url: URL) -> String {
+        String(url.deletingPathExtension().lastPathComponent.dropFirst("agent-".count))
     }
 
     private static func rows(_ data: Data) -> [[String: Any]] {
@@ -336,8 +421,8 @@ actor HookEventReader {
     private var loaded = false
     private var legacyModified: Date?
     private var dirty = false
-    /// How long each waiting session's logs were, together, when they were last looked through.
-    private var looked: [String: Int] = [:]
+    /// What has been read so far about each question that is waiting.
+    private var looked: [String: SessionLog.Question] = [:]
 
     init(directory: URL = HookProvider.directory, now: @escaping () -> Date = Date.init) {
         self.directory = directory; self.now = now
@@ -412,9 +497,12 @@ actor HookEventReader {
                   let main = (attributes[.size] as? NSNumber)?.intValue else { continue }
             let log = URL(fileURLWithPath: path)
             let length = SessionLog.subagentLogs(of: log, at: event.at).reduce(main) { $0 + $1.size }
-            guard looked[event.key] != length else { continue }
-            looked[event.key] = length
-            guard SessionLog.answered(log, since: size, at: event.at) else { continue }
+            var question = looked[event.key] ?? SessionLog.Question(log: log, size: size, date: event.at)
+            guard question.length != length else { continue }
+            question.length = length
+            let answered = question.answered()
+            looked[event.key] = question
+            guard answered else { continue }
             // Dated by the log and not by the clock: the next question may already be on its way,
             // and an answer dated after it would hide it.
             let written = attributes[.modificationDate] as? Date ?? now()
