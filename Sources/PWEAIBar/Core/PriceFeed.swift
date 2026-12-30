@@ -1,6 +1,6 @@
 import Foundation
 
-/// The price table, kept current between releases (from 1.8.1).
+/// The price table, kept current between releases (from 1.9.0).
 ///
 /// A new model costs nothing on the trophy page until the table has a row for it, and the table
 /// used to travel only inside the app: Opus 5.6 sat at $0 until 1.7.1. So the same file is also

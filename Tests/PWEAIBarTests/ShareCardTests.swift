@@ -85,6 +85,16 @@ final class ShareCardTests: XCTestCase {
         XCTAssertNil(ShareCard.span("", ""))
     }
 
+    /// Clicking in the price editor is not clicking away from the panel it hangs off.
+    func testAPopoverOnThePanelIsPartOfThePanel() {
+        _ = NSApplication.shared
+        func window() -> NSWindow { NSWindow(contentRect: .init(x: 0, y: 0, width: 50, height: 50), styleMask: [], backing: .buffered, defer: true) }
+        let panel = window(), editor = window(), menu = window(), other = window()
+        panel.addChildWindow(editor, ordered: .above); editor.addChildWindow(menu, ordered: .above)
+        XCTAssertTrue(panel.belongs(to: panel)); XCTAssertTrue(editor.belongs(to: panel)); XCTAssertTrue(menu.belongs(to: panel))
+        XCTAssertFalse(other.belongs(to: panel)); XCTAssertFalse(other.belongs(to: nil))
+    }
+
     func testCopyingPutsAPictureOnThePasteboardAndNoText() {
         let board = NSPasteboard(name: .init("pwe-share-test"))
         defer { board.releaseGlobally() }

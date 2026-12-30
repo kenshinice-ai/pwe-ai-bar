@@ -60,7 +60,7 @@ struct ShareCard: View {
                 .padding(.top, 16)
             }
             Spacer(minLength: 12)
-            days.frame(height: comparesPlan ? 40 : 96)
+            DayBars(days: trophy.byDay.map(\.usd), colour: Self.gold).frame(height: comparesPlan ? 40 : 84)
             stats.padding(.top, 12)
             Spacer(minLength: 12)
             Self.quiet.opacity(0.3).frame(height: 1)
@@ -96,22 +96,6 @@ struct ShareCard: View {
             }
             // The floor is there so the sliver is seen at all; the figure beside it is the truth.
             Capsule().fill(colour).frame(width: max(2, width * usd / top), height: 7)
-        }
-    }
-
-    private var days: some View {
-        let peak = max(trophy.byDay.map(\.usd).max() ?? 0, 0.01)
-        return GeometryReader { g in
-            let gap = TrophyView.dayGap(count: trophy.byDay.count, width: g.size.width)
-            HStack(alignment: .bottom, spacing: gap) {
-                ForEach(Array(trophy.byDay.enumerated()), id: \.offset) { _, d in
-                    RoundedRectangle(cornerRadius: min(1.5, gap))
-                        .fill(Self.gold.opacity(0.35 + 0.5 * d.usd / peak))
-                        // Three days across the whole card are three slabs.
-                        .frame(maxWidth: 44).frame(height: max(1.5, g.size.height * d.usd / peak))
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 

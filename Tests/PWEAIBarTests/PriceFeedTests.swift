@@ -103,9 +103,9 @@ final class PriceFeedTests: XCTestCase {
 
     /// Settings lists what a request carries. The default User-Agent would add the system version.
     func testTheRequestCarriesTheNameAndVersionAndNothingElse() {
-        let r = PriceFeed.request(version: "1.8.1")
+        let r = PriceFeed.request(version: "1.9.0")
         XCTAssertEqual(r.url?.absoluteString, "https://pwestudio.site/aibar/prices.json")
-        XCTAssertEqual(r.allHTTPHeaderFields, ["User-Agent": "PWE AI Bar/1.8.1", "Accept": "application/json"])
+        XCTAssertEqual(r.allHTTPHeaderFields, ["User-Agent": "PWE AI Bar/1.9.0", "Accept": "application/json"])
         XCTAssertNil(r.httpBody)
     }
 

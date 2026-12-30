@@ -19,13 +19,17 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，唯一的第三方依
 - 1.8.0 是原来分给 1.7.3 和 1.8.0 的改动（清单在 `reviews/2026-12-29-fixes/HANDOFF.md`），加上界面重做（`design-2026-12-30/PLAN.md`）。
 - 站点部署脚本又报了一次「更新检查仍答旧版」：上线后几秒内的缓存，随后连查五次都是 1.8.0。
 
+- **1.9.0 写好了，未推送，未发布**（分支 `price-table-1.9`，工作树 `~/Developer/tools-2026-12-30/ai-bar-redesign`）。见下面「1.9.0」一节。
+
 ## 等 Lee
+
+- **[决定] 发不发 1.9.0（战绩页进面板、分享卡片、价格表单独更新）** — 推荐：看过图就发，连工具站一起 · 不定则新模型仍要等发版才有价格 · 自 2026-12-30
 
 - **[动手] 打开 PWE AI Bar，点「检查更新…」，再点「Install Update」** — 推荐：装上 1.8.0，看一眼面板和四页设置 · 不做则本机还是 1.7.2，新界面没有在真实账户上看过 · 自 2026-12-30
 
 ## 阶段
 
-- **[阶段] 维护** — 下一步：价格表单独更新（`price-table` 分支发版前改号）· 负责：PWE AI Bar 会话 · 卡在：没有 · 自 2026-12-30
+- **[阶段] 维护** — 下一步：发 1.9.0· 负责：PWE AI Bar 会话 · 卡在：等 Lee 说发 · 自 2026-12-30
 
 ---
 
@@ -35,10 +39,42 @@ macOS 菜单栏应用，SwiftUI + AppKit，Swift Package，唯一的第三方依
 
 ---
 
+## 1.9.0（2026-12-30 写好，未推送，未发布）
+
+三件事：战绩页成为面板里的一页；分享卡片；价格表每天单独更新。说明在 `releases/1.9.0-notes.md`。
+
+> ⚠️ 工具站的 `aibar-prices-1.8.1` 分支和 1.9.0 一起合并，不要提前。提前合并，下一次部署就会公布 1.8.0 还没有的功能。原因：页面文字写的是 1.9.0 的行为。
+
+**战绩页和分享**
+- `App/PanelPages.swift`：`PanelRoot` 按 `PanelRoute.page` 换页（额度、战绩、分享）。弹出框关掉就回到额度。
+- 翻页时立即改弹出框高度；读数到达时不改（机制八照旧）。`--popover` 会依次翻页，量顶边有没有动（12-30 实测 0 点）。
+- `closePopover` 用 `close()`，不用 `performClose`。价格编辑是挂在面板上的弹出框，`performClose` 只关它，留下一个没人看管的面板。
+- `App/ShareCard.swift` 是卡片：360×450 点，永远深蓝。JPEG 是 2160×2700；PDF 是真文字，网址可点。
+- 卡片上没有项目名和账号。`ShareCardTests` 从导出的文件里读回来验：二维码缩到 720 宽再压缩仍能扫，关掉金额后没有 `$`。
+- 面板里只有分享页提到支持，链接是 `https://pwestudio.site/support`。
+
+**价格表**（`Core/PriceFeed.swift`）
+- 开关和更新检查是同一个（`Prefs.updateChecks`）。关着时不发请求。没有 Sparkle 的开发版也不发。
+- 有回应（包括 404）就等一天；完全没有回应（离线）等一小时。
+- 下载的表要通过 `accept`：日期不早于随应用附带的、不在未来，已知的模型和套餐一个不少，数字在合理范围。不通过就丢掉，继续用原来的。
+- 上下文百分比也用这张表。表里没写 `context` 的模型，用随应用附带的数。
+- 优先级：Application Support 里用户自己的 `pricing.json` → 下载的 → 随应用附带的。
+- 随应用附带的表 2026-12-30 对过两个官方价目页：原有价格没有变化，补了五个 OpenAI 模型（gpt-5.5、5.4、5.4-mini、5.2、5.1）。
+
+以后改价格（1.9.0 发布之后）：
+1. 改 `Sources/PWEAIBar/Resources/pricing.json`，数字取自官方价目页。
+2. 把 `_checked` 改成当天。
+3. 提交到本仓库 `main`。
+4. 部署工具站（要 Lee 的话）。成功判据：输出 `✓ aibar/prices.json  checked <当天>`，部署后 `/aibar/prices.json` 那一行是 `✓`。
+
+未验证：从真实网址取表（文件还没上线）；工具站的完整部署流程（分支上只跑了 `prices.py`）；在 Lee 的真实账户上看战绩页；系统分享菜单里的各个目的地；旁白朗读。
+
+---
+
 ## 怎么跑
 
 ```bash
-swift test --scratch-path "$TMPDIR/pweaibar-spm"   # 295 个（2026-12-29）
+swift test --scratch-path "$TMPDIR/pweaibar-spm"   # 336 个（2026-12-30）
 ./scripts/build-app.sh          # 组装、签名，并跑 --selfcheck 闸门
 ```
 
@@ -54,7 +90,7 @@ scratch path 默认指到 `$TMPDIR/pweaibar-spm`；手跑 `swift test` 时自己
 |---|---|
 | `--credentials` | 走 app 的同一条路径只读查询额度（以「人按刷新」的身份，钥匙串问了会等人答），并打印登录最近写入与到期时间 —— 机制二的验证方法。`--credentials-read-only` 是它的别名 |
 | `--settings-demo [general\|display\|alerts\|tools]` | 打开真的设置窗口，读数是编的，不碰 Lee 的设置、钩子和钥匙串。可加 `--state expired\|signedout\|waiting\|token\|denied`、`--notch`、`--look dark\|light`、`-language en\|zh-Hans`。关窗即退出 |
-| `--panel-demo [lean\|standard\|full]` | 打开面板，读数是编的，不联网。`--state waiting\|expired\|signedout\|token\|off`，其余参数同上 |
+| `--panel-demo [lean\|standard\|full]` | 打开面板，读数是编的，不联网。`--state waiting\|expired\|signedout\|token\|off`，`--page trophy\|share` 直接开在那一页，其余参数同上 |
 | `--endurance <dir>` | 续航仪 14 个敌意状态 × 明暗两套，渲染成 PNG |
 | `--panel <dir>` | 三种密度 × 明暗，真实数据 |
 | `--probe` | 全链路 |
@@ -95,13 +131,13 @@ scratch path 默认指到 `$TMPDIR/pweaibar-spm`；手跑 `swift test` 时自己
 ```
 Sources/PWEAIBar/
   Core/        Forecast(预报引擎) History(采样环) Store(节奏) RuleEngine(提醒) Updater(Sparkle,2026-11-28)
-               Model Prefs Pricing Readout Probe(自检) Channel Notifier TokenEditor
+               Model Prefs Pricing Readout PriceFeed ShareExport Probe(自检) Channel Notifier TokenEditor
                Resources(唯一的资源访问器,机制七)
   Providers/   Claude{Provider,CredentialStore,UsageClient,UsageMapper} Credentials
                Codex{Provider,AppServer} Extra{Source,Providers} Hook(含 DirectoryWatch)
                Transcript LineScanner TreeWatcher(FSEvents,2026-09-23)
   App/         PanelView EnduranceView Settings/(窗口、四页、模型、演示) SubscriptionPrice StatusIcon(含 PaintedState,机制九)
-               UsageChart TrophyView ProviderMark{,View} NotchWindow
+               PanelPages(翻页) TrophyView ShareView ShareCard UsageChart ProviderMark{,View} NotchWindow
                WindowSizing(NSWindow.setContentHeight,机制八)
   Brand/       Theme WingGauge BrandMark        Resources/  字体、图标、pricing.json
 .github/workflows/ci.yml        macOS 上的 loccheck + build + test（2026-09-23）

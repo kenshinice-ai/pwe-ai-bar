@@ -283,26 +283,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         localMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
                 // A click inside the popover is not a dismissal; a click anywhere else is.
-                if let self, !self.isPanel(event.window), event.window !== self.statusItem.button?.window {
+                // The price is edited in a popover of its own, hanging off this one.
+                if let self, event.window !== self.statusItem.button?.window,
+                   event.window?.belongs(to: self.popover?.contentViewController?.view.window) != true {
                     Task { @MainActor in self.closePopover() }
                 }
                 return event
             }
     }
 
-    /// The panel, or something hanging off it: the price is edited in a popover of its own.
-    private func isPanel(_ window: NSWindow?) -> Bool {
-        let panel = popover?.contentViewController?.view.window
-        var w = window
-        while let this = w {
-            if this === panel { return true }
-            w = this.parent
-        }
-        return false
-    }
-
     private func closePopover() {
-        popover?.performClose(nil)
+        // Not `performClose`: with the price editor open that closes the editor alone, and leaves a
+        // panel nothing is watching any more.
+        popover?.close()
         if route.page != .quota { route.page = .quota }
         statusItem.button?.highlight(false)
         if let m = outsideMonitor { NSEvent.removeMonitor(m); outsideMonitor = nil }

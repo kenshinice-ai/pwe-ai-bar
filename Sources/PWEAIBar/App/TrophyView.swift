@@ -265,8 +265,7 @@ struct TrophyView: View {
     }
 
     private var byDay: some View {
-        let peak = max(t.byDay.map(\.usd).max() ?? 1, 0.01)
-        return VStack(alignment: .leading, spacing: Theme.s2) {
+        VStack(alignment: .leading, spacing: Theme.s2) {
             HStack {
                 heading(String(format: L("trophy.activeDays", "%d active days"), t.days))
                 Spacer(minLength: Theme.s1)
@@ -277,18 +276,7 @@ struct TrophyView: View {
                         .font(Theme.figures(10.5, 400)).foregroundStyle(Theme.text2)
                 }
             }
-            GeometryReader { g in
-                let gap = Self.dayGap(count: t.byDay.count, width: g.size.width)
-                HStack(alignment: .bottom, spacing: gap) {
-                    ForEach(Array(t.byDay.enumerated()), id: \.offset) { _, d in
-                        RoundedRectangle(cornerRadius: min(1.5, gap))
-                            .fill(Theme.accent.opacity(0.35 + 0.65 * d.usd / peak))
-                            .frame(height: max(1.5, 44 * d.usd / peak))
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            }
-            .frame(height: 44)
+            DayBars(days: t.byDay.map(\.usd), colour: Theme.accent).frame(height: 44)
             if let first = t.byDay.first?.day, let last = t.byDay.last?.day {
                 HStack {
                     Text(first)
@@ -405,5 +393,28 @@ struct TrophyView: View {
             return String(format: "%.\(u.places)f %@", d / u.limit, u.unit)
         }
         return "\(v)"
+    }
+}
+
+/// A bar a day, for the page and for the card. Each sits in the middle of its own share of the
+/// width and stops at 18 points: seven days drawn edge to edge are bricks, not a chart.
+struct DayBars: View {
+    let days: [Double]
+    let colour: Color
+
+    var body: some View {
+        let peak = max(days.max() ?? 0, 0.01)
+        GeometryReader { g in
+            let gap = TrophyView.dayGap(count: days.count, width: g.size.width)
+            HStack(alignment: .bottom, spacing: gap) {
+                ForEach(Array(days.enumerated()), id: \.offset) { _, usd in
+                    RoundedRectangle(cornerRadius: min(1.5, gap))
+                        .fill(colour.opacity(0.35 + 0.65 * usd / peak))
+                        .frame(maxWidth: 18).frame(height: max(1.5, g.size.height * usd / peak))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
     }
 }

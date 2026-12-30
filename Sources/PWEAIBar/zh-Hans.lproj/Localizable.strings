@@ -374,7 +374,7 @@
 "share.title.all" = "我的 AI 编程，到今天为止";
 "share.title.days" = "我的 AI 编程，最近 %d 天";
 "share.hero.multiple" = "按 API 价算，抵得上这么多份订阅";
-"share.hero.cost" = "按 API 目录价算，AI 干的活";
+"share.hero.cost" = "AI 干的活，按 API 目录价算";
 "share.hero.tokens" = "AI 干活用掉的 token";
 "share.bar.api" = "按 API 目录价";
 "share.bar.plan" = "订阅花的钱";

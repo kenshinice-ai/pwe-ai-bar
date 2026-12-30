@@ -61,7 +61,9 @@ hooks live in Claude Code's own settings, so deleting the app does not take them
 - The current session's context usage
 - Five more, read-only (see the table below)
 - **A trophy page**: what the same work would have cost at API list prices, the return against your
-  actual plan, a breakdown by model and by day, over a date range you choose
+  actual plan, a breakdown by model, project and day, over a date range you choose. It is a page of the panel
+- **A card to share**: that return as one picture, copied, saved as JPEG or PDF, or sent through the macOS
+  share menu. It is made on your Mac, names no project, and the dollar amounts can be left off
 
 What needs you is at the top, with its button: Claude waiting for an answer, or a login to renew.
 The quotas keep their order whatever they read, and one button at the foot says how old the
