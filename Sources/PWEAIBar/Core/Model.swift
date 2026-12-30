@@ -208,6 +208,8 @@ struct AgentEvent: Identifiable, Codable {
 
     /// The optional UUID is supplied by the spool writer. Legacy events retain a stable key.
     var eventID: String? = nil
+    /// The subagents still at work when a turn ended. Only a finished event carries them.
+    var running: [String]? = nil
     /// The session's own log, and how long it was when the question came up. Only a waiting event
     /// carries them, and only from a hook script new enough to write them: see `SessionLog`.
     var transcript: String? = nil
