@@ -64,7 +64,7 @@ struct GeneralPage: View {
           + "A new version is installed when you quit. Your account, tokens and usage are never sent.")
     }
 
-    /// The two links are only here: nothing in the panel asks, nothing counts days, nothing is
+    /// Nothing in the panel asks for support except the page a card is shared from, nothing counts days, nothing is
     /// locked. Quit is here because right-clicking a menu-bar icon is a thing you know or do not,
     /// and an app with no Dock icon gives you nothing else to try.
     private var footer: some View {

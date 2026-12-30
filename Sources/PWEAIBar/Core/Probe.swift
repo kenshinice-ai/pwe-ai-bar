@@ -138,7 +138,7 @@ enum Probe {
         for dark in [true, false] {
             let suffix = dark ? "dark" : "light"
             shoot(AnyView(TrophyView(trophy: store.snapshot.trophy, redactProjects: true)),
-                  width: 460, dark: dark, to: dir + "/trophy-\(suffix).png")
+                  width: Theme.panelWidth, dark: dark, to: dir + "/trophy-\(suffix).png")
             settingsPages(store: store, dark: dark, to: { dir + "/settings-\($0)-\(suffix).png" })
         }
 
@@ -308,7 +308,8 @@ enum Probe {
         // Set this to reproduce what shipped in 1.0.3: the panel measures itself but nobody
         // acts on it, and AppKit is left to resize a popover that is already on screen.
         let sizeIt = ProcessInfo.processInfo.environment["PWEBAR_PROBE_NO_RESIZE"] != "1"
-        let panel = PanelView(store: store, onTrophy: {}, onSettings: {}, onOpen: { _ in },
+        let route = PanelRoute()
+        let quota = PanelView(store: store, onTrophy: {}, onSettings: {}, onOpen: { _ in },
                               // The same screen the app uses, or this check measures one display
                               // while the panel sized itself against another.
                               usableHeight: { item.button?.window?.screen?.visibleFrame.height },
@@ -316,6 +317,9 @@ enum Probe {
             reported = h
             if sizeIt { popover.contentSize = NSSize(width: Theme.panelWidth, height: h) }
         })
+        let panel = PanelRoot(quota: quota, store: store, route: route,
+                              usableHeight: { item.button?.window?.screen?.visibleFrame.height },
+                              onHeight: { _, h in popover.contentSize = NSSize(width: Theme.panelWidth, height: h) })
         popover.contentViewController = NSHostingController(rootView: panel)
 
         guard let button = item.button else { print("no status item button"); exit(1) }
@@ -349,11 +353,21 @@ enum Probe {
         } else {
             print("滚动            没有 NSScrollView")
         }
+        // Turning a page resizes a popover that is already open. Its top must stay under the menu bar.
+        var moved: CGFloat = 0
+        for (name, page) in [("战绩页", PanelPage.trophy), ("分享页", .share), ("回到额度", .quota)] {
+            route.page = page
+            for _ in 0..<40 { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
+            let f = popover.contentViewController?.view.window?.frame ?? .zero
+            moved = max(moved, abs(f.maxY - frame.maxY))
+            print("\(name)          \(Int(f.width))x\(Int(f.height)) pt   y \(Int(f.minY))…\(Int(f.maxY))")
+        }
+        print("翻页时顶边移动  \(Int(moved)) pt")
         store.stop()
         // Non-zero when the verdict is bad, so this can gate a release the way the handover says
         // it should. It already exits 1 for a missing status item; exiting 0 after printing
         // "顶部超出屏幕 是" made the check un-gateable and easy to skim past.
-        exit(above > 8 || below > 8 ? 1 : 0)
+        exit(above > 8 || below > 8 || moved > 1 ? 1 : 0)
     }
 
     static func stress(into dir: String) {
@@ -424,7 +438,7 @@ enum Probe {
                                     onOpen: { _ in })),
                   width: Theme.panelWidth, dark: dark, to: dir + "/stress-panel-\(tag).png")
             shoot(AnyView(TrophyView(trophy: snap.trophy, redactProjects: true)),
-                  width: 460, dark: dark, to: dir + "/stress-trophy-\(tag).png")
+                  width: Theme.panelWidth, dark: dark, to: dir + "/stress-trophy-\(tag).png")
             // Settings is two clicks deep, which is exactly why it rots — and it is now the
             // one surface every provider has to fit on.
             settingsPages(store: store, dark: dark, to: { dir + "/stress-settings-\($0)-\(tag).png" })

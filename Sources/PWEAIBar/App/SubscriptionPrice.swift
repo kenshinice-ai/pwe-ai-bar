@@ -18,10 +18,10 @@ struct SubscriptionPrice: View {
     var body: some View {
         Button { before = price; editing = true } label: {
             HStack(spacing: Theme.s1) {
-                Text(title).font(Theme.sans(12, 500)).foregroundStyle(Theme.hex(Theme.textDark))
+                Text(title).font(Theme.sans(12)).foregroundStyle(Theme.text)
                     .multilineTextAlignment(.leading)
                 Image(systemName: "pencil").font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Theme.hex(Theme.textDark2))
+                    .foregroundStyle(Theme.text2)
             }
             .padding(.vertical, 3)
             .contentShape(Rectangle())

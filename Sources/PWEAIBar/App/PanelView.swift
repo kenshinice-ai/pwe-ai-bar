@@ -1015,7 +1015,7 @@ struct PanelView: View {
     }()
 
     private func money(_ v: Double) -> String {
-        if v >= 1000 {
+        if v >= 100 {
             return "$" + (Self.grouped.string(from: NSNumber(value: v)) ?? String(Int(v)))
         }
         return String(format: "$%.2f", v)

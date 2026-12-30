@@ -110,6 +110,8 @@ final class Prefs: ObservableObject {
 
     /// How far back the trophy page counts.
     @Published var trophyRange: TrophyRange { didSet { d.set(trophyRange.rawValue, forKey: "trophyRange") } }
+    /// Whether the card somebody shares says how many dollars.
+    @Published var shareAmounts: Bool { didSet { d.set(shareAmounts, forKey: "shareAmounts") } }
     /// Which currency the subscription is shown in. The equivalent API cost stays in USD
     /// whatever this says — it is a USD list price, and converting it would need an exchange
     /// rate this app has no honest source for.
@@ -208,6 +210,7 @@ final class Prefs: ObservableObject {
         menuBarProviders = Set(d.array(forKey: "menuBarProviders") as? [String] ?? [])
         language = Language(rawValue: d.string(forKey: "language") ?? "") ?? .system
         trophyRange = TrophyRange(rawValue: d.string(forKey: "trophyRange") ?? "") ?? .all
+        shareAmounts = d.object(forKey: "shareAmounts") as? Bool ?? true
         subscriptionCurrency = d.string(forKey: "subscriptionCurrency") ?? "USD"
         subscriptionMonthly = d.double(forKey: "subscriptionMonthly")
         subscriptionMonthlyUSD = d.double(forKey: "subscriptionMonthlyUSD")

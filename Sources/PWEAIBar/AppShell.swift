@@ -12,7 +12,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// was nothing to size the popover with, and it opened at its natural height with its top
     /// off the screen. Last run's height is a far better opening guess than none.
     private var panelHeight: CGFloat = UserDefaults.standard.double(forKey: "panelHeight")
-    private var trophyWindow: NSWindow?
+    /// Which page the popover is on. Back to the quota each time it closes: that is what the icon
+    /// is clicked for.
+    private let route = PanelRoute()
+    /// The page has just been turned, so the next height is for the page and not for a new reading.
+    private var turning = false
+    private var routeWatch: AnyCancellable?
     private var panelInWindow: NSWindow?
     private let store = Store()
     private let updates = Updater.shared
@@ -168,31 +173,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.behavior = .applicationDefined
         p.animates = false
         p.contentViewController = NSHostingController(rootView: panel)
+        routeWatch = route.$page.dropFirst().sink { [weak self] _ in self?.turning = true }
         popover = p
         return p
     }
 
-    private var panel: PanelView {
-        makePanel(usableHeight: { [weak self] in
+    private var panel: PanelRoot {
+        makePanel(route: route, usableHeight: { [weak self] in
                   // The screen the status item is actually on. `NSScreen.main` is the screen
                   // holding the key window, which for a menu-bar app is whatever other app is
                   // frontmost — with a laptop plus an external display that is routinely the
                   // wrong one, and the panel would size against the wrong height.
                   self?.statusItem?.button?.window?.screen?.visibleFrame.height
               },
-              onHeight: { [weak self] h in self?.resizePanel(to: h) })
+              onHeight: { [weak self] page, h in self?.resizePanel(to: h, for: page) })
     }
 
-    private func makePanel(usableHeight: @escaping () -> CGFloat?, onHeight: @escaping (CGFloat) -> Void) -> PanelView {
-        PanelView(store: store,
-                  onTrophy: { [weak self] in self?.showTrophy() },
+    private func makePanel(route: PanelRoute, usableHeight: @escaping () -> CGFloat?,
+                           onHeight: @escaping (PanelPage, CGFloat) -> Void) -> PanelRoot {
+        let quota = PanelView(store: store,
+                  onTrophy: { route.page = .trophy },
                   onSettings: { [weak self] in self?.showSettings() },
                   onTools: { [weak self] in self?.showTools() },
                   onOpen: { [weak self] p in self?.activate(p) },
                   updates: updates,
                   usableHeight: usableHeight,
-                  onHeight: onHeight,
+                  onHeight: { onHeight(.quota, $0) },
                   onOpenClaude: { [weak self] in self?.store.openClaudeCode() })
+        return PanelRoot(quota: quota, store: store, route: route, usableHeight: usableHeight, onHeight: onHeight,
+                         onChange: { [weak self] in self?.store.refresh() },
+                         onSave: { [weak self] kind, data in
+                             // The popover floats above other windows, the save dialog included.
+                             self?.closePopover()
+                             ShareExport.save(data, as: kind)
+                         })
     }
 
     /// The panel in an ordinary window, for when the icon cannot be clicked because it cannot be
@@ -203,8 +217,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let w = panelInWindow { present(w); return }
         let w = panelWindow(title: "PWE AI Bar", size: NSSize(width: Theme.panelWidth, height: 480))
         let hint = PanelWindow.hintHeight
-        let view = makePanel(usableHeight: { [weak w] in w?.screen.map { $0.visibleFrame.height - hint } },
-                         onHeight: { [weak w] h in w?.setContentHeight(h + hint, animate: false) })
+        let view = makePanel(route: PanelRoute(), usableHeight: { [weak w] in w?.screen.map { $0.visibleFrame.height - hint } },
+                         onHeight: { [weak w] _, h in w?.setContentHeight(h + hint, animate: false) })
         w.contentView = NSHostingView(rootView: PanelWindow(panel: view))
         panelInWindow = w
         present(w)
@@ -217,8 +231,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// header sat above the menu bar. Setting `contentSize` outright is not a workaround for
     /// either; it is the size being stated once, by the half of the code that can measure it,
     /// to the half that owns the window.
-    private func resizePanel(to height: CGFloat) {
-        guard height > 0, abs(height - panelHeight) > 0.5 else { return }
+    private func resizePanel(to height: CGFloat, for page: PanelPage) {
+        // Turning a page is somebody asking for another height, so it is applied at once. The ones
+        // that arrive with readings are not: see below.
+        if turning || page != .quota, height > 0 {
+            turning = false
+            popover?.contentSize = NSSize(width: Theme.panelWidth, height: height)
+        }
+        guard page == .quota, height > 0, abs(height - panelHeight) > 0.5 else { return }
         panelHeight = height
         UserDefaults.standard.set(height, forKey: "panelHeight")
         // Deliberately not applied while the panel is open. Resizing a popover that is already
@@ -263,16 +283,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         localMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
                 // A click inside the popover is not a dismissal; a click anywhere else is.
-                if let self, event.window !== self.popover?.contentViewController?.view.window,
-                   event.window !== self.statusItem.button?.window {
+                if let self, !self.isPanel(event.window), event.window !== self.statusItem.button?.window {
                     Task { @MainActor in self.closePopover() }
                 }
                 return event
             }
     }
 
+    /// The panel, or something hanging off it: the price is edited in a popover of its own.
+    private func isPanel(_ window: NSWindow?) -> Bool {
+        let panel = popover?.contentViewController?.view.window
+        var w = window
+        while let this = w {
+            if this === panel { return true }
+            w = this.parent
+        }
+        return false
+    }
+
     private func closePopover() {
         popover?.performClose(nil)
+        if route.page != .quota { route.page = .quota }
         statusItem.button?.highlight(false)
         if let m = outsideMonitor { NSEvent.removeMonitor(m); outsideMonitor = nil }
         if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }
@@ -311,19 +342,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Windows
 
     @objc private func showTrophy() {
-        closePopover()
-        // Observing the store rather than snapshotting the trophy: changing the range has to
-        // re-aggregate, and a window holding a value copied at open time would keep showing the
-        // old span while the picker said otherwise.
-        let view = TrophyWindow(store: store, onChange: { [weak self] in self?.store.refresh() })
-        if let w = trophyWindow {
-            w.contentView = NSHostingView(rootView: view)
-            present(w); return
-        }
-        let w = panelWindow(title: L("window.trophy", "Trophy"), size: NSSize(width: 460, height: 620))
-        w.contentView = NSHostingView(rootView: view)
-        trophyWindow = w
-        present(w)
+        if popover?.isShown != true { togglePopover() }
+        route.page = .trophy
     }
 
     /// Built on first use: it holds nothing until it is shown, and nothing again once closed.
@@ -434,7 +454,7 @@ final class KeyableWindow: NSWindow {
 /// The panel with a line under it about where the icon went.
 private struct PanelWindow: View {
     static let hintHeight: CGFloat = 76
-    let panel: PanelView
+    let panel: PanelRoot
     @ObservedObject var prefs = Prefs.shared
     var body: some View {
         VStack(spacing: 0) {
@@ -456,25 +476,5 @@ private struct PanelWindow: View {
         }
         .frame(width: Theme.panelWidth)
         .background(Theme.surface)
-    }
-}
-
-/// The trophy page as a window: live, so the range picker has something to change.
-private struct TrophyWindow: View {
-    @ObservedObject var store: Store
-    var onChange: () -> Void
-    var body: some View {
-        TrophyView(trophy: store.snapshot.trophy, onRangeChange: { _ in onChange() }, onPriceChange: onChange)
-            .overlay {
-                if !store.snapshot.logsRead {
-                    VStack(spacing: Theme.s3) {
-                        ProgressView().controlSize(.small)
-                        Text(L("panel.readingLogs", "Reading this Mac's session logs…"))
-                            .font(Theme.sans(12)).foregroundStyle(Theme.text2)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.canvas)
-                }
-            }
     }
 }

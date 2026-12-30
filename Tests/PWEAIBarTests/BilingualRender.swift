@@ -85,8 +85,12 @@ final class BilingualRenderTests: XCTestCase {
             }
             t.tokens = (18_402_113, 2_940_881, 41_002_774, 1_884_339_002)
             for dark in [true, false] {
-                try shoot(AnyView(TrophyView(trophy: t, prefs: prefs)), width: 460, dark: dark,
+                try shoot(AnyView(TrophyView(trophy: t, prefs: prefs, redactProjects: true)), width: Theme.panelWidth, dark: dark,
                           to: out.appendingPathComponent("trophy-\(lang.rawValue)-\(dark ? "dark" : "light").png"))
+            }
+            for dark in [true, false] {
+                try shoot(AnyView(ShareView(trophy: t, prefs: prefs)), width: Theme.panelWidth, dark: dark,
+                          to: out.appendingPathComponent("share-\(lang.rawValue)-\(dark ? "dark" : "light").png"))
             }
             prefs.subscriptionCurrency = "AUD"
             try shoot(AnyView(SubscriptionPriceEditor(prefs: prefs)), width: 280, dark: false,
