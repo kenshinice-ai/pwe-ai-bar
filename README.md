@@ -109,7 +109,9 @@ or a symlink, and installing twice does not add them twice.
 
 `UserPromptSubmit` records no text at all — its payload is the thing you just typed, and this event
 only needs to end the waiting state. Approving a permission prompt sends no event, so while a session
-is waiting the app checks that session's own log for the call being started or refused.
+is waiting the app checks that session's own logs, its subagents' included, for the call being
+started, refused or finished. Claude Code does not say which call is asking, so when several are out
+at once the wait ends when all of them are settled.
 
 ---
 

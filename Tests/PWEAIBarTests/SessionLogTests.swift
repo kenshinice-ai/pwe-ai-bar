@@ -4,8 +4,8 @@ import XCTest
 
 /// Rows as Claude Code 2.1.358 wrote them on 2026-12-29, cut down to the fields that are read.
 final class SessionLogTests: XCTestCase {
-    private func call(_ id: String) -> String {
-        #"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"\#(id)","name":"Bash","input":{"command":"x"}}]}}"# + "\n"
+    private func call(_ id: String, _ name: String = "Bash") -> String {
+        #"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"\#(id)","name":"\#(name)","input":{"command":"x"}}]}}"# + "\n"
     }
     private func started(_ id: String) -> String { #"{"type":"call-started","toolUseId":"\#(id)","name":"Bash"}"# + "\n" }
     private func declined(_ id: String) -> String { #"{"type":"declined-call","call":{"id":"\#(id)","name":"Bash"}}"# + "\n" }
@@ -36,9 +36,9 @@ final class SessionLogTests: XCTestCase {
     }
 
     /// A question that is not about a call that has yet to start: a form an MCP server put up from
-    /// inside one. Anything the session says next means it moved on.
-    func testWithNothingPendingTheNextTurnIsTheAnswer() throws {
-        let before = call("mcp") + started("mcp")
+    /// inside one. That call ending means it was filled in or closed.
+    func testAFormIsAnsweredWhenTheCallItCameFromEnds() throws {
+        let before = call("mcp", "mcp__server__tool") + started("mcp")
         XCTAssertFalse(try answered(before, #"{"type":"system","subtype":"note"}"# + "\n"))
         XCTAssertTrue(try answered(before, result("mcp")))
     }

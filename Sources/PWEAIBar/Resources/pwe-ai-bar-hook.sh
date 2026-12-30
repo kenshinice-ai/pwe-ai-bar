@@ -30,6 +30,9 @@ try:
     kind = os.environ["PWEBAR_KIND"]
     if kind == "waiting" and o.get("notification_type") in os.environ["PWEBAR_QUIET"].split():
         sys.exit(0)
+    # A subagent that ends in the background submits a prompt of its own. Nobody typed that.
+    if kind == "answered" and str(o.get("prompt") or "").startswith("<task-notification>"):
+        sys.exit(0)
     ident = uuid.uuid4().hex
     rec = {"event_id": ident, "kind": kind, "provider": "claude", "at": time.time(),
            "session": str(o.get("session_id") or ""), "cwd": str(o.get("cwd") or ""),
@@ -43,6 +46,11 @@ try:
             rec["transcript"] = log
         except OSError:
             pass
+    # The turn is over and these are not: one of them may be what is waiting for an answer.
+    if kind == "finished":
+        tasks = o.get("background_tasks")
+        rec["running"] = [str(t.get("id")) for t in (tasks if isinstance(tasks, list) else [])
+                          if isinstance(t, dict) and t.get("type") == "subagent" and t.get("status") == "running"]
     path = os.path.join(os.environ["PWEBAR_SPOOL"], ident)
     with open(path + ".tmp", "x") as f:
         json.dump(rec, f, ensure_ascii=False)
@@ -79,6 +87,9 @@ field() {
     v="$(printf '%s' "$PAYLOAD" | sed -nE 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')"
     [ "${#v}" -le 4096 ] && printf '%s' "$v"
 }
+if [ "$KIND" = "answered" ]; then
+    printf '%s' "$PAYLOAD" | grep -qE '"prompt"[[:space:]]*:[[:space:]]*"<task-notification>' && exit 0
+fi
 if [ "$KIND" = "waiting" ]; then
     TYPE="$(field notification_type)"
     [ -n "$TYPE" ] && case "$QUIET" in *" $TYPE "*) exit 0 ;; esac
@@ -94,6 +105,12 @@ if [ "$KIND" = "waiting" ]; then
         ?*) SIZE="$(wc -c < "$LOG" | tr -d ' ')"
             [ -n "$SIZE" ] && LOG=",\"transcript\":\"$LOG\",\"transcript_size\":$SIZE" || LOG="" ;;
     esac
+fi
+if [ "$KIND" = "finished" ]; then
+    RUNNING="$(printf '%s' "$PAYLOAD" \
+        | grep -oE '"id"[[:space:]]*:[[:space:]]*"[A-Za-z0-9_-]+"[[:space:]]*,[[:space:]]*"type"[[:space:]]*:[[:space:]]*"subagent"[[:space:]]*,[[:space:]]*"status"[[:space:]]*:[[:space:]]*"running"' \
+        | sed -E 's/^"id"[^"]*("[^"]*").*/\1/' | tr '\n' ',')"
+    LOG=",\"running\":[${RUNNING%,}]"
 fi
 TEXT=""
 [ "$KIND" = "answered" ] || TEXT="$(field message)"
