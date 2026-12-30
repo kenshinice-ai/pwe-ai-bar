@@ -11,7 +11,11 @@ import XCTest
 /// to the main log, submits a prompt and ends a turn, all with the question still up.
 final class SubagentQuestionTests: XCTestCase {
     /// Seconds are counted from a minute before the question, so 90 is well after it.
-    private let start = Date().addingTimeInterval(-60)
+    /// Taken as each test begins. XCTest makes every test object before it runs the first one, so a
+    /// constant here is as old as the whole run, and on a slow Mac 90 was no longer after the question.
+    private var start = Date()
+
+    override func setUp() { super.setUp(); start = Date().addingTimeInterval(-60) }
 
     private func stamp(_ seconds: Double) -> String {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
