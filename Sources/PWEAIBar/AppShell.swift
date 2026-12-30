@@ -229,6 +229,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        // With keyboard navigation on, the first button would open with a ring round it, as if it
+        // had been chosen. Tab still starts from there.
+        popover.contentViewController?.view.window?.makeFirstResponder(nil)
         button.highlight(true)
 
         // Dismiss on the next click anywhere else — including in another app, which a local

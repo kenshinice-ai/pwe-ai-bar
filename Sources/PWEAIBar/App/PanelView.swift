@@ -38,6 +38,8 @@ struct PanelView: View {
     /// The way back for a login that has expired or could not be read. Defaulted and injectable,
     /// like signing in.
     var onOpenClaude: () -> Void = { ClaudeLogin.openClaudeCode() }
+    /// Everything, now, as somebody who asked. Only the demonstration replaces it.
+    var onRefresh: (() -> Void)?
 
     @State private var middleHeight: CGFloat = 0
     @State private var chromeHeight: CGFloat = 0
@@ -132,12 +134,9 @@ struct PanelView: View {
             if prefs.panelMode == .lean {
                 rule
                 minorRow
-                // The way to turn real quota on cannot live only in the modes that show
-                // provider sections, or picking the compact one hides the single button the
-                // app needs you to press.
-                if !stageCarriesTheFix, let cta = claudeCallToAction {
+                if let line = quietLine {
                     rule
-                    ctaRow(cta).padding(.horizontal, Theme.s3)
+                    note(line).padding(.horizontal, Theme.s3).padding(.vertical, 11)
                 }
             } else {
                 ForEach(activeProviders, id: \.self) { p in
@@ -165,20 +164,19 @@ struct PanelView: View {
                 .frame(width: 15, height: 15 / BrandMark.aspect)
             Text("PWE AI Bar").font(Theme.wordmark(15)).foregroundStyle(Theme.text)
             Spacer()
-            // The dot means "these numbers are older than they look". With no numbers at all
-            // it means nothing, and the section's own line already says what is wrong.
-            if snap.stale, !snap.windows.isEmpty {
-                Circle().fill(Theme.accent).frame(width: 5, height: 5)
-                    .help(L("panel.stale.help", "Showing the last figure that was read successfully"))
-                    .accessibilityLabel(L("panel.stale.a11y", "The reading may be out of date"))
-            }
             Button(action: onSettings) {
-                Image(systemName: "gearshape").font(.system(size: 11))
+                Image(systemName: "gearshape").font(.system(size: 13))
+                    .frame(width: Self.target, height: Self.target).contentShape(Rectangle())
             }
-            .buttonStyle(PressStyle()).foregroundStyle(Theme.text2).accessibilityLabel(L("panel.settings.a11y", "Settings"))
+            .buttonStyle(PressStyle()).foregroundStyle(Theme.text2)
+            .help(L("panel.settings.a11y", "Settings"))
+            .accessibilityLabel(L("panel.settings.a11y", "Settings"))
         }
-        .padding(.horizontal, Theme.s3).padding(.vertical, 11)
+        .padding(.leading, Theme.s3).padding(.trailing, Theme.s3 - 7).padding(.vertical, 5)
     }
+
+    /// The least a thing to click may measure, whatever is drawn inside it.
+    private static let target: CGFloat = 28
 
     // MARK: The strip
 
@@ -233,34 +231,125 @@ struct PanelView: View {
 
     // MARK: The one big number
 
+    /// Three things can be here, in the order they matter: somebody is waiting, the login needs a
+    /// hand, and the quota that will stop you first. Each keeps its place when the one above it
+    /// comes or goes.
     private var stage: some View {
-        VStack(alignment: .leading, spacing: 0) {
-
-            if let a = snap.attention {
-                waitingStage(a)
-                // The quota moves down, not away. Without the row that says which way percentages
-                // read, a "62%" further down was either plenty or nearly gone.
-                if let p = focused {
-                    rule.padding(.vertical, 11)
-                    focusBar
-                    identityLine(p).padding(.top, 9)
-                    EnduranceView(window: p, now: Date()).padding(.top, 5)
-                }
-            } else if let p = focused {
+        let fix = self.fix
+        return VStack(alignment: .leading, spacing: 0) {
+            if let a = snap.attention { waitingStage(a) }
+            if let fix {
+                if snap.attention != nil { rule.padding(.vertical, 11) }
+                fixCard(fix)
+            }
+            if let p = focused {
+                if snap.attention != nil || fix != nil { rule.padding(.top, 11).padding(.bottom, 6) }
+                // With one tool there is nothing to choose between.
+                if focusableProviders.count > 1 { focusBar.padding(.bottom, 4) }
                 // Three lines, in the order they are asked: which tool, how full, how long.
                 // The percentage used to be the 36-point headline here and the countdown sat
                 // under it at 24 — two figures about one window, both leaning red, and nothing
                 // telling the eye which to read. The percentage was also the one of the two
                 // already printed verbatim in the section below. So the unique number takes the
                 // large type now, and the percentage keeps its health colour on the name line.
-                focusBar
-                identityLine(p).padding(.top, 9)
-                EnduranceView(window: p, now: Date(), prominent: true).padding(.top, 7)
-            } else {
+                identityLine(p)
+                EnduranceView(window: p, now: Date(), prominent: snap.attention == nil && fix == nil)
+                    .padding(.top, 7)
+            } else if stageIsEmpty {
                 emptyState
             }
         }
-        .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, focused != nil && snap.attention == nil && fix == nil && focusableProviders.count > 1 ? 7 : 13)
+        .padding(.bottom, 13)
+    }
+
+    /// Nothing to measure, nobody waiting and nothing for the reader to do.
+    private var stageIsEmpty: Bool { snap.attention == nil && fix == nil && focused == nil }
+
+    struct Fix {
+        let headline: String
+        let detail: String
+        let action: CTAAction
+    }
+
+    /// What the reader can put right, said once, at the top, with the button that does it.
+    ///
+    /// It was said in up to two places: in the stage when nothing else could be shown, and
+    /// otherwise under Claude's rows, below figures that had already stopped moving. What mends
+    /// itself, a dropped connection or a rate limit, is not here: see `quietLine`.
+    var fix: Fix? {
+        switch store.blocker {
+        case .none, .network, .invalidResponse, .rateLimited:
+            return nil
+        case .notLoggedIn:
+            guard snap.windows(of: .claude).isEmpty else { return nil }
+            return Fix(headline: L("cta.notLoggedIn", "Not signed in to Claude Code"),
+                       detail: L("empty.notLoggedIn.fix", "Sign in, and the quota shows here."), action: .signIn)
+        case .notInstalled:
+            // Somebody who only uses Codex does not need this above Codex every day.
+            guard snap.windows(of: .claude).isEmpty, focused == nil else { return nil }
+            return Fix(headline: L("empty.notInstalled", "Claude Code is not on this Mac"),
+                       detail: L("empty.notInstalled.fix", "Get it and sign in, and the quota shows here."),
+                       action: .installClaude)
+        case .keychainRefused:
+            // Nothing to grant this app: the read goes through the same tool Claude Code uses.
+            // What stops it is a question macOS put to that tool, and Claude Code, opened, meets
+            // the same question — so answering it there is the fix, and it holds for both.
+            return Fix(headline: L("empty.unreadable", "Claude Code's login could not be read"),
+                       detail: L("empty.unreadable.fix",
+                                 "Open Claude Code, and if macOS asks about the keychain, choose Always Allow. "
+                                 + "The quota comes back on its own"), action: .openClaude)
+        case .expired(let at):
+            // This app reads the login and never renews it, so the fix is whatever does: Claude
+            // Code, used. The CLI does write its renewals back — seen on 2026-09-16 — and
+            // docs/MECHANISMS.md §2 says how to check it again.
+            let why = L("empty.expired.fix", "Using Claude Code once renews it, and the quota comes back on its own")
+            return Fix(headline: L("empty.expired", "Claude Code's login has expired"),
+                       detail: at.map { String(format: L("empty.expired.fixDated", "Expired on %@. %@"),
+                                               ClaudeProvider.Blocker.stamp($0), why) } ?? why, action: .openClaude)
+        case .unauthorized, .forbidden, .credentialsChanged:
+            // Signing in does not mend a token the reader pasted; that one is changed in settings.
+            let own = snap.claudeDetails.source == .ownToken || store.blocker == .credentialsChanged
+            return Fix(headline: L("empty.needsAttention", "The quota connection needs attention"),
+                       detail: store.blocker.message, action: own ? .settings : .signIn)
+        }
+    }
+
+    private func fixCard(_ f: Fix) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.s2) {
+                Text(f.headline).font(Theme.sans(13, 600)).foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Theme.s1)
+                Button(f.action.title) { perform(f.action) }
+                    .font(Theme.sans(11.5)).fixedSize().help(f.action.help)
+            }
+            Text(f.detail).font(Theme.sans(11)).foregroundStyle(Theme.text2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// What is wrong and will mend itself, or is no trouble to this reader: one grey line, no button.
+    /// Nil while the empty stage is already saying it.
+    var quietLine: String? {
+        guard !stageIsEmpty else { return nil }
+        switch store.blocker {
+        case .network, .invalidResponse: return store.blocker.message
+        case .rateLimited(let until):
+            return String(format: L("cta.rateLimited", "Rate limited — retrying in %d min"),
+                          max(1, Int(ceil(until.timeIntervalSinceNow / 60))))
+        case .notInstalled where fix == nil && snap.windows(of: .claude).isEmpty:
+            return L("empty.notInstalled", "Claude Code is not on this Mac")
+        default: return nil
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(Theme.sans(11)).foregroundStyle(Theme.text2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Someone is waiting on you: that outranks every measurement, so it takes the big slot
@@ -296,91 +385,35 @@ struct PanelView: View {
             : String(format: L("panel.waiting.provider", "%@ is waiting on your reply"), e.provider.name))
     }
 
-    private func clock(_ d: Date) -> String { Forecast.clock(d) }
-
-    private func span(_ seconds: TimeInterval) -> String {
-        let s = max(0, Int(seconds))
-        if s < 3600 { return String(format: L("dur.minutes", "%d min"), max(1, s / 60)) }
-        let hours = s / 3600, minutes = (s % 3600) / 60
-        if s < 86400 {
-            return minutes == 0 ? String(format: L("dur.hours", "%d h"), hours)
-                                : String(format: L("dur.hoursMinutes", "%d h %d m"), hours, minutes)
-        }
-        return String(format: L("dur.days", "%d d"), s / 86400)
-    }
-
-    /// What to say when there is nothing to show. "读不到额度" is true and useless — each of
-    /// these has a different fix, and the panel is the only place the fix can be stated.
+    /// What to say when there is nothing to show and nothing to press.
     private var emptyState: some View {
-        let (headline, fix): (String, String?) = {
+        let (headline, detail): (String, String?) = {
             switch store.blocker {
-            case .notLoggedIn:
-                return (L("empty.notLoggedIn", "Not signed in"),
-                        L("empty.notLoggedIn.fix", "Use the Sign in button below"))
-            case .notInstalled:
-                return (L("empty.notInstalled", "Claude Code is not on this Mac"),
-                        L("empty.notInstalled.fix",
-                          "Use the button below to get it, then sign in"))
-            case .keychainRefused:
-                // Nothing to grant this app: the read goes through the same tool Claude Code uses.
-                // What stops it is a question macOS put to that tool, and Claude Code, opened, meets
-                // the same question — so answering it there is the fix, and it holds for both.
-                return (L("empty.unreadable", "Claude Code's login could not be read"),
-                        L("empty.unreadable.fix",
-                          "Open Claude Code, and if macOS asks about the keychain, choose Always Allow. "
-                          + "The quota comes back on its own"))
-            case .unauthorized, .forbidden, .network, .invalidResponse, .credentialsChanged:
-                return (L("empty.needsAttention", "The quota connection needs attention"), store.blocker.message)
-            case .expired(let at):
-                // This app reads the login and never renews it, so the fix is whatever does: Claude
-                // Code, used. A note here once argued the opposite from one observation — a record
-                // left expired for hours "while Claude Code ran" — without establishing which Claude
-                // Code was running or whether it had needed the login. The CLI does write its
-                // renewals back — seen on 2026-09-16 — and docs/MECHANISMS.md §2 says how to check it again.
-                //
-                // Its own sentence rather than the blocker's: under a headline that already says the
-                // login has expired, the blocker's message said it again word for word.
-                // The button underneath already says "Open Claude Code"; this says why it helps.
-                let fix = L("empty.expired.fix", "Using Claude Code once renews it, and the quota comes back on its own")
-                return (L("empty.expired", "Claude Code's login has expired"),
-                        at.map { String(format: L("empty.expired.fixDated", "Expired on %@. %@"),
-                                        ClaudeProvider.Blocker.stamp($0), fix) } ?? fix)
             case .rateLimited(let until):
                 let m = max(1, Int(until.timeIntervalSinceNow / 60))
                 return (L("empty.rateLimited", "Rate limited"),
                         String(format: L("empty.rateLimited.fix", "Retrying automatically in %d min"), m))
-            case .none:
-                return (L("empty.temporary", "No quota reading just now"), nil)
+            case .network, .invalidResponse:
+                return (L("empty.needsAttention", "The quota connection needs attention"), store.blocker.message)
+            default:
+                if prefs.tracked.isEmpty {
+                    return (L("empty.noTools", "No tool is switched on"),
+                            L("empty.noTools.fix", "Switch one on in Settings, on the Tools page."))
+                }
+                return store.reading ? (L("empty.reading", "Reading the quota…"), nil)
+                                     : (L("empty.temporary", "No quota reading just now"), nil)
             }
         }()
         return VStack(alignment: .leading, spacing: 6) {
             Text(headline).font(Theme.sans(13, 600)).foregroundStyle(Theme.text)
-            if let fix {
-                Text(fix).font(Theme.sans(11)).foregroundStyle(Theme.text2)
+            if let detail {
+                Text(detail).font(Theme.sans(11)).foregroundStyle(Theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let action = stageAction {
-                Button(action.title) { perform(action) }
-                    .font(Theme.sans(11.5))
-                    .help(action.help)
+            if prefs.tracked.isEmpty {
+                Button(L("empty.noTools.open", "Open Settings")) { onTools() }.font(Theme.sans(11.5))
             }
         }
-    }
-
-    /// The button the stage's own explanation carries, when it carries one.
-    private var stageAction: CTAAction? {
-        switch store.blocker {
-        case .unauthorized, .forbidden: return .settings
-        case .expired, .keychainRefused: return .openClaude
-        default: return nil
-        }
-    }
-
-    /// True while the stage itself explains what is wrong, button and all. The Claude row would
-    /// otherwise repeat the same sentence and the same button a few points further down — which is
-    /// how the expired state looked the first time 1.5.0 rendered it.
-    private var stageCarriesTheFix: Bool {
-        snap.attention == nil && focused == nil && stageAction != nil
     }
 
     private func perform(_ action: CTAAction) {
@@ -412,9 +445,9 @@ struct PanelView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: Theme.s1)
-                    // Claude's numbers come live from an endpoint; Codex's come out of a session
-                    // log and are exactly as old as its last run. Saying so is the difference
-                    // between a stale number and a lie.
+                    // The foot says when the panel was last updated. This says when that is not
+                    // true of these figures: Codex's can come out of a session log, exactly as old
+                    // as its last run, and Claude's stay up while its login is out.
                     if let age = readingAge(p) {
                         Text(age).font(Theme.sans(10)).foregroundStyle(Theme.text2)
                     }
@@ -430,14 +463,6 @@ struct PanelView: View {
             }
 
             if p == .claude {
-                HStack {
-                    Text(claudeStatus).font(Theme.sans(10)).foregroundStyle(Theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    Button(store.claudeRefreshing ? L("panel.refreshing", "Updating…") : L("panel.refresh", "Refresh")) { store.refreshClaudeOnly(asked: true) }
-                        .font(Theme.sans(11)).disabled(store.claudeRefreshing)
-                        .accessibilityLabel(L("panel.refresh.a11y", "Refresh the Claude quota"))
-                }
                 if let spend = snap.claudeDetails.spend {
                     Text(String(format: L("panel.extraSpend", "Extra spend $%@"),
                                 NSDecimalNumber(decimal: spend.usedUSD).stringValue)
@@ -469,23 +494,9 @@ struct PanelView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // The call to action has to live here, not only in the empty state. As soon as any
-            // other provider reports a number the panel is no longer empty, and the one thing
-            // the user needs to press disappears with it.
-            if p == .claude, !stageCarriesTheFix, let cta = claudeCallToAction {
-                ctaRow(cta).padding(.top, 2)
-            }
+            if p == .claude, let line = quietLine { note(line) }
         }
         .padding(.horizontal, Theme.s3).padding(.vertical, 11)
-    }
-
-    private var claudeStatus: String {
-        let age = snap.claudeDetails.lastSuccessAt
-            .map { String(format: L("panel.readOk", "read %@"), ago($0)) }
-            ?? L("panel.readNever", "no successful read yet")
-        let source = snap.claudeDetails.source == .ownToken
-            ? L("panel.source.manual", "Manual token") : L("panel.source.cli", "Claude Code login")
-        return source + " · " + age + (snap.stale ? " · " + L("panel.staleTag", "stale") : "")
     }
 
     /// What the call-to-action button does, as a case rather than as its own label.
@@ -518,21 +529,6 @@ struct PanelView: View {
                 return L("cta.installClaude.help", "Opens the Claude Code download page")
             case .signIn:
                 return L("cta.signIn.help", "Opens Terminal and signs in for you")
-            }
-        }
-    }
-
-    private func ctaRow(_ cta: (text: String, action: CTAAction?)) -> some View {
-        HStack(spacing: Theme.s2) {
-            // No line limit. This row carries the only sentence that says what to do, and at
-            // two lines it read "…cannot be renewed · run cla…" — the command truncated away.
-            Text(cta.text).font(Theme.sans(11)).foregroundStyle(Theme.text2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Theme.s1)
-            if let action = cta.action {
-                Button(action.title) { perform(action) }
-                .font(Theme.sans(11))
-                .help(action.help)
             }
         }
     }
@@ -572,34 +568,6 @@ struct PanelView: View {
         .padding(.horizontal, Theme.s3).padding(.vertical, 11)
     }
 
-    /// Nil once real quota is flowing.
-    ///
-    /// One switch. There used to be two, and the second repeated cases the first had already
-    /// returned for, so most of it could never run.
-    private var claudeCallToAction: (text: String, action: CTAAction?)? {
-        switch store.blocker {
-        case .none:
-            return nil
-        // Shown over a stale reading as well: figures that have stopped moving need their reason
-        // beside them.
-        case .expired, .keychainRefused:
-            return (store.blocker.message, .openClaude)
-        case .unauthorized, .forbidden, .credentialsChanged:
-            return (store.blocker.message, .settings)
-        case .network, .invalidResponse:
-            return (store.blocker.message, nil)
-        case .rateLimited(let until):
-            return (String(format: L("cta.rateLimited", "Rate limited — retrying in %d min"),
-                           max(1, Int(ceil(until.timeIntervalSinceNow / 60)))), nil)
-        case .notLoggedIn:
-            guard snap.windows(of: .claude).isEmpty else { return nil }
-            return (L("cta.notLoggedIn", "Not signed in to Claude Code"), .signIn)
-        case .notInstalled:
-            guard snap.windows(of: .claude).isEmpty else { return nil }
-            return (L("cta.notInstalled", "Claude Code is not on this Mac"), .installClaude)
-        }
-    }
-
     /// Label, bar, figure, reset — four columns that keep their x positions down the whole
     /// panel, so the eye runs straight down instead of re-finding them on every line.
     private func windowRow(_ w: QuotaWindow) -> some View {
@@ -631,6 +599,12 @@ struct PanelView: View {
                     .frame(width: 46, alignment: .trailing)
             }
         }
+        // Read as one thing, with which way the percentage counts said beside it.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(w.title)
+        .accessibilityValue([w.percent == nil ? nil : prefs.showRemaining ? Readout.label.remaining : Readout.label.used,
+                             Readout.panelText(w, remaining: prefs.showRemaining), resetText(w)]
+            .compactMap { $0 }.joined(separator: " "))
     }
 
     private var chartSection: some View {
@@ -654,6 +628,8 @@ struct PanelView: View {
                 score(L("score.equivalent", "Equivalent"), snap.logsRead ? money(snap.trophy.equivalentUSD) : "…")
                 score(L("score.multiple", "Return"), !snap.logsRead ? "…" : snap.trophy.multiple >= 1
                       ? "\(Int(snap.trophy.multiple.rounded()))×" : "—")
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.text2).accessibilityHidden(true)
             }
             .padding(.horizontal, Theme.s3).padding(.vertical, 11)
             .contentShape(Rectangle())
@@ -679,19 +655,45 @@ struct PanelView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The way to the trophy page, and one button that says how fresh the panel is and freshens it.
+    ///
+    /// Refresh used to be a bordered button in the middle of Claude's section, the most prominent
+    /// thing on the panel, with a time beside it and another time down here.
     private var footer: some View {
-        HStack {
-            Button(action: onTrophy) {
-                Text(snap.logsRead ? String(format: L("panel.footerTrophy", "%d d · %@ equivalent ›"),
-                                            snap.trophy.days, money(snap.trophy.equivalentUSD))
-                                   : L("panel.readingLogs", "Reading this Mac's session logs…"))
-                    .font(Theme.sans(10)).foregroundStyle(Theme.text2)
+        HStack(spacing: Theme.s2) {
+            // Full mode has the trophy figures just above, and they open the same page.
+            if !snap.logsRead {
+                Text(L("panel.readingLogs", "Reading this Mac's session logs…"))
+                    .font(Theme.sans(10.5)).foregroundStyle(Theme.text2)
+            } else if prefs.panelMode != .full {
+                Button(action: onTrophy) {
+                    Text(L("panel.trophy", "Trophy ›")).font(Theme.sans(10.5))
+                        .frame(minHeight: Self.target).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle()).foregroundStyle(Theme.text2)
             }
-            .buttonStyle(PressStyle(shape: .row))
-            Spacer()
-            Text(String(format: L("panel.updated", "updated %@"), ago(snap.updatedAt))).font(Theme.sans(10)).foregroundStyle(Theme.text2)
+            Spacer(minLength: Theme.s1)
+            Button(action: onRefresh ?? { store.refresh(forceClaude: true, asked: true) }) {
+                HStack(spacing: 5) {
+                    Text(freshness).font(Theme.sans(10.5)).monospacedDigit()
+                    Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .medium))
+                }
+                .frame(minHeight: Self.target).contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle()).foregroundStyle(Theme.text2)
+            .disabled(store.claudeRefreshing)
+            .help(L("panel.refresh.a11y", "Refresh the quota"))
+            .accessibilityLabel(L("panel.refresh.a11y", "Refresh the quota"))
+            .accessibilityValue(freshness)
         }
-        .padding(.horizontal, Theme.s3).padding(.vertical, 10)
+        .padding(.horizontal, Theme.s3).padding(.vertical, 4)
+    }
+
+    var freshness: String {
+        if store.reading { return L("panel.refreshing", "Updating…") }
+        // The compact panel has no section headings to say it over.
+        if prefs.panelMode == .lean, let old = readingAge(.claude) { return old }
+        return String(format: L("panel.updated", "Updated %@"), ago(snap.updatedAt))
     }
 
     // MARK: Pieces
@@ -731,7 +733,7 @@ struct PanelView: View {
     /// worst" is one of the choices, not the absence of one.
     private var focusBar: some View {
         let pinned = pinnedProvider
-        return HStack(spacing: 10) {
+        return HStack(spacing: 0) {
             focusChip(L("panel.auto", "Auto"), selected: pinned == nil) { prefs.focusProvider = "" }
             ForEach(focusableProviders, id: \.self) { p in
                 Button {
@@ -743,29 +745,16 @@ struct PanelView: View {
                         .frame(width: 13, height: 13)
                         .padding(.bottom, 3)
                         .overlay(alignment: .bottom) { underline(pinned == p) }
+                        .frame(width: Self.target, height: Self.target).contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
                 .help(p.name)
                 .accessibilityLabel(pinned == p ? String(format: L("panel.selected", "%@, selected"), p.name) : p.name)
             }
-            Spacer(minLength: Theme.s1)
-            // The one place the panel says which way its percentages read. It used to be a
-            // single grey word at the tail of a three-part subtitle, and the lean mode dropped
-            // even that — so the same "90%" meant "nearly gone" or "plenty left" depending on a
-            // setting the panel never mentioned anywhere the reader was looking. Now it is
-            // always on screen, and tapping it is the shortest way to change it.
-            Button { prefs.showRemaining.toggle() } label: {
-                Text(prefs.showRemaining ? Readout.label.remaining : Readout.label.used)
-                    .font(Theme.sans(10)).foregroundStyle(Theme.text2)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
-            }
-            .buttonStyle(PressStyle())
-            .help(L("panel.readout.help", "Switch how the percentage is read: remaining / used"))
-            .accessibilityLabel(String(format: L("panel.readout.a11y", "Percentage basis, currently %@"),
-                                       prefs.showRemaining ? Readout.label.remaining : Readout.label.used))
         }
-        .frame(height: 17)
+        .frame(height: Self.target)
+        // The marks line up with the text below them; what can be clicked reaches further out.
+        .padding(.leading, -8)
     }
 
     private func focusChip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -774,6 +763,7 @@ struct PanelView: View {
                 .foregroundStyle(selected ? Theme.accent : Theme.text2)
                 .padding(.bottom, 3)
                 .overlay(alignment: .bottom) { underline(selected) }
+                .padding(.horizontal, 8).frame(height: Self.target).contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(selected ? String(format: L("panel.selected", "%@, selected"), L("panel.auto", "Auto"))
@@ -862,12 +852,12 @@ struct PanelView: View {
     /// the menu-bar glyph's colour — twice now, so it is worth naming.
     private var isDark: Bool { colorScheme == .dark }
 
-    /// Claude always gets a section, even with nothing to report — that section is where the
-    /// "turn this on" row lives, and hiding it would hide the only way forward.
+    /// Everyone with something to report. What Claude needs from the reader is at the top, so a
+    /// heading with nothing under it is not kept for it.
     private var activeProviders: [Provider] {
         Provider.allCases.filter {
             !rows(for: $0).isEmpty || snap.connections[$0] != nil || ($0 == .claude && (snap.claudeDetails.spend != nil || !claudeBalanceLines.isEmpty))
-                || ($0 == .claude && claudeCallToAction != nil)
+                || ($0 == .claude && quietLine != nil)
         }
     }
 
@@ -875,23 +865,26 @@ struct PanelView: View {
         rows(for: p).map(\.band).max() ?? .calm
     }
 
-    /// Only shown once a reading is old enough to matter. A live endpoint never gets a label;
-    /// a log-derived one gets one as soon as it stops being "just now".
-    private func readingAge(_ p: Provider) -> String? {
-        guard let oldest = snap.windows(of: p).map(\.observedAt).min() else { return nil }
-        let s = Int(Date().timeIntervalSince(oldest))
-        guard s > 300 else { return nil }
-        if s < 3600 { return String(format: L("observed.min", "read %d min ago"), s / 60) }
-        if s < 86400 { return String(format: L("observed.hour", "read %d h ago"), s / 3600) }
-        return String(format: L("observed.day", "read %d d ago"), s / 86400)
+    /// Only shown when these figures are older than the panel says it is.
+    func readingAge(_ p: Provider) -> String? {
+        if p == .claude, snap.stale {
+            guard let at = snap.claudeDetails.lastSuccessAt ?? snap.windows(of: p).map(\.observedAt).min() else { return nil }
+            return String(format: L("panel.stale", "Old reading · %@"), ago(at))
+        }
+        guard let oldest = snap.windows(of: p).map(\.observedAt).min(),
+              snap.updatedAt.timeIntervalSince(oldest) > 300 else { return nil }
+        return String(format: L("panel.readOk", "read %@"), ago(oldest))
     }
 
+    /// In the order the provider's own mapper gives them, whatever they read: five hours, the week,
+    /// a model's week. Sorted by how full they were, two rows changed places as the day went on and
+    /// a glance at "the second one" found something else.
+    ///
     /// Claude's context is one of its readings, not a channel of its own — it belongs under the
-    /// heading with the rest of what Claude reports.
-    private func rows(for p: Provider) -> [QuotaWindow] {
-        var out = snap.windows(of: p).sorted { ($0.percent ?? -1) > ($1.percent ?? -1) }
+    /// heading with the rest of what Claude reports, and last.
+    func rows(for p: Provider) -> [QuotaWindow] {
+        var out = snap.windows(of: p)
         if p == .claude, let context = contextWindow { out.append(context) }
-        if prefs.panelMode == .lean { out = Array(out.prefix(2)) }
         return out
     }
 

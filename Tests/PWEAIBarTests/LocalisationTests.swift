@@ -16,16 +16,16 @@ final class LocalisationTests: XCTestCase {
     func testTheChineseTableIsActuallyReachable() {
         Loc.language = .zhHans
         XCTAssertEqual(Loc.effective, "zh-Hans")
-        let translated = L("panel.refresh", "Refresh")
-        XCTAssertNotEqual(translated, "Refresh",
+        let translated = L("panel.goLook", "Take a look ›")
+        XCTAssertNotEqual(translated, "Take a look ›",
                           "the zh-Hans bundle did not resolve — every string silently fell back to "
                           + "the English at its call site, which renders as a perfectly fine English app")
-        XCTAssertEqual(translated, "刷新")
+        XCTAssertEqual(translated, "去看看 ›")
     }
 
     func testEnglishComesFromTheCallSiteAndNotFromATable() {
         Loc.language = .en
-        XCTAssertEqual(L("panel.refresh", "Refresh"), "Refresh")
+        XCTAssertEqual(L("panel.goLook", "Take a look ›"), "Take a look ›")
         // A key nobody has ever translated must still render, in English, rather than as the key.
         XCTAssertEqual(L("no.such.key.anywhere", "Fallback text"), "Fallback text")
     }

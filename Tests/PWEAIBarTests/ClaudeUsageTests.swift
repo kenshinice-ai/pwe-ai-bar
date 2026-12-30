@@ -934,14 +934,14 @@ final class ReadOnlyLoginTests: XCTestCase {
 }
 
 final class CallToActionTests: XCTestCase {
-    /// The row that carries the only actionable sentence must not truncate it. It did, at two
+    /// What carries the only actionable sentence must not truncate it. It did, at two
     /// lines: "…cannot be renewed · run cla…".
     func testTheCallToActionRowDoesNotTruncateTheInstruction() throws {
         let panel = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/PWEAIBar/App/PanelView.swift")
         let code = try String(contentsOf: panel, encoding: .utf8)
-        let row = try XCTUnwrap(code.range(of: "private func ctaRow"))
+        let row = try XCTUnwrap(code.range(of: "private func fixCard"))
         let window = code[row.lowerBound..<(code.index(row.lowerBound, offsetBy: 600, limitedBy: code.endIndex) ?? code.endIndex)]
         XCTAssertFalse(window.contains("lineLimit("),
                        "the call-to-action row is where the only actionable sentence lives")

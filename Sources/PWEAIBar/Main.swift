@@ -35,6 +35,10 @@ enum PWEAIBarMain {
                           : L("cli.hooks.kept", "Claude Code's settings could not be changed safely, so nothing was. Check ~/.claude/settings.json."))
             exit(removed ? 0 : 1)
         }
+        if CommandLine.arguments.contains("--panel-demo") {
+            PanelDemo.run(CommandLine.arguments)
+            return
+        }
         if CommandLine.arguments.contains("--settings-demo") {
             SettingsDemo.run(CommandLine.arguments)
             return

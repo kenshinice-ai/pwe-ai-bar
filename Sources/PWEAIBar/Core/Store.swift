@@ -108,6 +108,11 @@ final class Store: ObservableObject {
     private var settleTimer: Timer?
     private var lastSettleAt = Date.distantPast
     private var inFlight = false
+    /// True while a sweep is asking for quotas; not while it goes on to read the session logs,
+    /// which the first time can take a minute that has nothing to do with the quota.
+    @Published private(set) var sweeping = false
+    /// Somebody is being asked for a quota right now.
+    var reading: Bool { sweeping || claudeRefreshing }
     private var sweepVersion = 0
     private var claudeUpdateVersion = 0
     private var lastActivity = Date()
@@ -193,11 +198,11 @@ final class Store: ObservableObject {
         // One sweep at a time. Clicking the icon asks for a refresh, and a burst of clicks
         // used to stack sweeps that each re-read the whole log tree.
         guard !inFlight else { if forceClaude || asked { refreshClaudeOnly(asked: asked) }; return }
-        inFlight = true
+        inFlight = true; sweeping = true
         sweepVersion += 1
         let sweep = sweepVersion
         Task { @MainActor in
-            defer { if sweep == sweepVersion { inFlight = false } }
+            defer { if sweep == sweepVersion { inFlight = false; sweeping = false } }
             var snap = Snapshot()
 
             if tracks().claude {
@@ -206,6 +211,8 @@ final class Store: ObservableObject {
                 snapshot.windows.removeAll { $0.provider == .claude }
                 snapshot.claudeDetails = .init(); snapshot.plans[.claude] = nil
                 snapshot.stale = false
+                // What was wrong with a login nobody is asking about any more is not news.
+                blocker = .none
             }
             if tracks().codex {
                 let (rows, plan, extras) = await readCodex()
@@ -247,6 +254,7 @@ final class Store: ObservableObject {
                 early.logsRead = false
                 snapshot = early
                 onSnapshot?(early)
+                sweeping = false
             }
             let local = await readLocal(Prefs.shared.trophyRange, subscription())
             snap.trophy = local.trophy
@@ -321,7 +329,7 @@ final class Store: ObservableObject {
 
     func stop() {
         sweepVersion += 1; claudeUpdateVersion += 1
-        inFlight = false; claudeRefreshing = false
+        inFlight = false; sweeping = false; claudeRefreshing = false
         timer?.invalidate(); timer = nil
         eventTimer?.invalidate(); eventTimer = nil
         spoolWatch = nil

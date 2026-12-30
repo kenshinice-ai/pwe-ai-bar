@@ -201,11 +201,42 @@ enum HookProvider {
         }
         return AgentEvent(id: session.isEmpty ? (eventID ?? "legacy-\(secs)") : session,
                           provider: .claude, kind: kind,
-                          text: raw.isEmpty ? text + (project.isEmpty ? "" : " · \(project)") : raw,
+                          text: raw.isEmpty ? text + (project.isEmpty ? "" : " · \(project)") : readable(raw),
                           at: Date(timeIntervalSince1970: secs), eventID: eventID,
                           transcript: kind == .waiting ? o["transcript"] as? String : nil,
                           transcriptSize: kind == .waiting ? (o["transcript_size"] as? NSNumber)?.intValue : nil,
                           app: o["app"] as? String)
+    }
+}
+
+extension HookProvider {
+    /// Claude Code's own sentence, said in the reader's words. Only the sentences it is known to
+    /// send, matched whole (read out of 2.1.358, 2026-12-30); any other is passed on as it came,
+    /// because a guess at what somebody is being asked is worse than English.
+    static func readable(_ raw: String) -> String {
+        let sentence = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch sentence {
+        case "Claude is waiting for your input", "Claude needs your input", "Claude Code needs your input":
+            return L("waiting.input", "Waiting for you to say what is next")
+        case "Claude Code needs your approval for the plan":
+            return L("waiting.plan", "The plan is ready for you to look over")
+        case "An MCP server needs your input":
+            return L("waiting.mcp", "A connected tool needs something from you")
+        default: break
+        }
+        let asks = "Claude needs your permission to use "
+        guard sentence.hasPrefix(asks) else { return raw }
+        let tool = String(sentence.dropFirst(asks.count))
+        // One word is a tool's name. Anything longer is a sentence this does not know.
+        guard !tool.isEmpty, !tool.contains(where: \.isWhitespace) else { return raw }
+        switch tool {
+        case "AskUserQuestion": return L("waiting.question", "It has a question for you")
+        case "ExitPlanMode": return L("waiting.plan", "The plan is ready for you to look over")
+        default:
+            // "mcp__server__tool": the last part is the one with a meaning.
+            let name = tool.hasPrefix("mcp__") ? tool.components(separatedBy: "__").last ?? tool : tool
+            return String(format: L("waiting.tool", "Wants to use %@ and needs your OK"), name)
+        }
     }
 }
 
