@@ -131,10 +131,10 @@ FIRST LAUNCH
   If something is missing, the panel says what, with a button.
 
 SESSION ALERTS (optional)
-  Settings → Sources → Session events → Install adds three
+  Settings → Tools → "Know when Claude is waiting" adds three
   hooks to Claude Code, so the app can tell you when Claude is
-  waiting on you. Remove, in the same place, takes them out
-  again. Do that before you delete the app.
+  waiting on you. Turning it off takes them out again. Do that
+  before you delete the app.
 
 ────────────────────────────────────────────────────────────
 
@@ -151,9 +151,9 @@ SESSION ALERTS (optional)
   缺什么，面板会说，并给一个按钮。
 
 会话提醒（可选）
-  设置 → 数据来源 → 会话事件 → 安装，会给 Claude Code 加三个
-  钩子，Claude 停下来等你时 app 才能提醒你。同一处的「移除」
-  可以拿掉。删掉 app 之前先移除。
+  打开「设置 → 工具 → 知道 Claude 什么时候在等你」，会给
+  Claude Code 加三个钩子，Claude 停下来等你时 app 才能提醒你。
+  关掉就会移除。删掉 app 之前先关掉。
 
 PWE · 天域出品
 READ

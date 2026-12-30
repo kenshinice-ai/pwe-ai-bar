@@ -44,8 +44,8 @@ and would never see the Chinese build, so both are offered explicitly.
 If you are already signed in to Claude Code, the app reuses that login — no re-entering an account,
 and no keychain authorisation dialog either. Why not, below.
 
-**Uninstalling.** If you installed session events, take them out first: **Settings → Sources →
-Session events → Remove**. Then `brew uninstall --cask pwe-ai-bar`, or drag the app to the Bin. The
+**Uninstalling.** If you turned on "Know when Claude is waiting", turn it off first, in
+**Settings → Tools**. Then `brew uninstall --cask pwe-ai-bar`, or drag the app to the Bin. The
 hooks live in Claude Code's own settings, so deleting the app does not take them with it.
 
 ---
@@ -97,7 +97,7 @@ installing something for:
 - **You walked away** — more than five minutes from the keyboard and the alert forwards to your
   phone through ntfy or Bark
 
-Session events need hooks: **Settings → Sources → Session events → Install**. Three hooks are
+Session events need hooks: turn on **Settings → Tools → Know when Claude is waiting**. Three hooks are
 merged into your existing `~/.claude/settings.json` rather than written over it, after validating
 it and keeping a byte-for-byte backup; installation stops on a config that is corrupt, unreadable
 or a symlink, and installing twice does not add them twice.
@@ -194,8 +194,8 @@ Better said here than discovered later.
   the quota stops updating. The panel says so and offers **Open Claude Code** — using it once renews
   the login, and the numbers come back on their own.
 - **The subscription price comes from a table.** Pro and Max monthly prices ship in `pricing.json`
-  and are picked by the plan the server says the account is on; **settings can override them, in USD or
-  AUD**. When the tier cannot be determined the page shows the equivalent cost and **no return
+  and are picked by the plan the server says the account is on; **the trophy page lets you change it, in
+  USD or AUD**. When the tier cannot be determined the page shows the equivalent cost and **no return
   multiple** — a ratio built on a price nobody confirmed reads exactly as confidently as a correct
   one. The return counts Claude's share only: Codex is paid for separately, so its turns are in the
   equivalent cost and not in the multiple.

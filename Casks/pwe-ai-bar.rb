@@ -29,8 +29,8 @@ cask "pwe-ai-bar" do
 
   # Deliberately not listed: the three hooks the app can add to ~/.claude/settings.json. That
   # file is the customer's own Claude Code configuration and it is merged into, not owned —
-  # zapping it would take their settings with it. Settings ▸ Sources ▸ Session events removes the
-  # hooks, and so does `PWEAIBar --remove-hooks` (from 1.7.2).
+  # zapping it would take their settings with it. Turning off Settings ▸ Tools ▸ "Know when
+  # Claude is waiting" removes the hooks, and so does `PWEAIBar --remove-hooks` (from 1.7.2).
   #
   # So the hook script, ~/.cache/pwe-ai-bar/pwe-ai-bar-hook.sh, stays too. Hooks left behind still
   # call it, and without the file every one of those calls fails.
@@ -46,7 +46,7 @@ cask "pwe-ai-bar" do
   ]
 
   caveats <<~EOS
-    If you turn on session events, remove them before you uninstall:
-    PWE AI Bar > Settings > Sources > Session events > Remove
+    If you turned on "Know when Claude is waiting", turn it off before you uninstall:
+    PWE AI Bar > Settings > Tools
   EOS
 end

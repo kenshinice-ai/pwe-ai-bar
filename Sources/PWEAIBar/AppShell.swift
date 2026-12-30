@@ -14,7 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelHeight: CGFloat = UserDefaults.standard.double(forKey: "panelHeight")
     private var trophyWindow: NSWindow?
     private var panelInWindow: NSWindow?
-    private var settingsWindow: NSWindow?
     private let store = Store()
     private let updates = Updater.shared
     private var appearanceObserver: NSKeyValueObservation?
@@ -175,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PanelView(store: store,
                   onTrophy: { [weak self] in self?.showTrophy() },
                   onSettings: { [weak self] in self?.showSettings() },
+                  onTools: { [weak self] in self?.showTools() },
                   onOpen: { [weak self] p in self?.activate(p) },
                   updates: updates,
                   usableHeight: usableHeight,
@@ -299,7 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Observing the store rather than snapshotting the trophy: changing the range has to
         // re-aggregate, and a window holding a value copied at open time would keep showing the
         // old span while the picker said otherwise.
-        let view = TrophyWindow(store: store, onRangeChange: { [weak self] _ in self?.store.refresh() })
+        let view = TrophyWindow(store: store, onChange: { [weak self] in self?.store.refresh() })
         if let w = trophyWindow {
             w.contentView = NSHostingView(rootView: view)
             present(w); return
@@ -310,39 +310,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         present(w)
     }
 
-    /// Whether the settings window has taken its first measured height. The first report sizes
-    /// the window before anyone has looked at it and must not animate; the ones after are a
-    /// group opening or closing under the pointer, and those should.
-    private var settingsSizedOnce = false
+    /// Built on first use: it holds nothing until it is shown, and nothing again once closed.
+    private lazy var settings = SettingsWindow(
+        prefs: .shared,
+        model: { [weak self] in
+            SettingsModel(actions: .init(
+                installHooks: { self?.installHooks() ?? false },
+                saveToken: { t in
+                    guard let self else { return .failed(-1) }
+                    return await self.store.saveToken(t)
+                },
+                refresh: { self?.store.refresh() },
+                openClaude: { self?.store.openClaudeCode() }))
+        },
+        view: { [store, updates] model, onHeight in
+            SettingsView(model: model, store: store, prefs: .shared, updates: updates, onHeight: onHeight)
+        })
 
-    @objc private func showSettings() {
-        closePopover()
-        let fresh = settingsWindow == nil
-        let w = settingsWindow ?? panelWindow(title: L("window.settings", "Settings"),
-                                              size: NSSize(width: 380, height: 560))
-        settingsWindow = w
-        settingsSizedOnce = false
-        // The window's height comes from the view, once SwiftUI has measured it — the same
-        // contract as the panel. Not from `NSHostingView.fittingSize`, which is 0 for a hosted
-        // ScrollView until layout and which sized this window to a bare title bar on the first
-        // Mac that ever ran the app past launch. 560 is only what shows for the frame before
-        // the first report lands.
-        let view = SettingsView(
-            installHooks: { [weak self] in self?.installHooks() ?? false },
-            saveToken: { [weak self] t in
-                guard let self else { return .failed(-1) }
-                return await self.store.saveToken(t)
-            },
-            updates: updates,
-            onHeight: { [weak self, weak w] height in
-                guard let self, let w else { return }
-                w.setContentHeight(height, animate: self.settingsSizedOnce)
-                if !self.settingsSizedOnce, fresh { w.center() }
-                self.settingsSizedOnce = true
-            })
-        w.contentView = NSHostingView(rootView: view)
-        present(w)
-    }
+    @objc private func showSettings() { closePopover(); settings.show() }
+
+    /// Where the panel sends somebody whose login or token needs putting right.
+    private func showTools() { closePopover(); settings.show(.tools) }
 
     private func panelWindow(title: String, size: NSSize) -> NSWindow {
         let w = KeyableWindow(contentRect: NSRect(origin: .zero, size: size),
@@ -458,9 +446,9 @@ private struct PanelWindow: View {
 /// The trophy page as a window: live, so the range picker has something to change.
 private struct TrophyWindow: View {
     @ObservedObject var store: Store
-    var onRangeChange: (TrophyRange) -> Void
+    var onChange: () -> Void
     var body: some View {
-        TrophyView(trophy: store.snapshot.trophy, onRangeChange: onRangeChange)
+        TrophyView(trophy: store.snapshot.trophy, onRangeChange: { _ in onChange() }, onPriceChange: onChange)
             .overlay {
                 if !store.snapshot.logsRead {
                     VStack(spacing: Theme.s3) {

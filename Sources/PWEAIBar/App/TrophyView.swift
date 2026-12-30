@@ -11,6 +11,8 @@ struct TrophyView: View {
     @ObservedObject var prefs = Prefs.shared
     /// Changing the range changes what has to be re-aggregated, which only the store can do.
     var onRangeChange: (TrophyRange) -> Void = { _ in }
+    /// So does the price: the return is worked out with the rest of the page.
+    var onPriceChange: () -> Void = {}
     /// Project names are folder names, and folder names are often clients' names. Anything drawn
     /// to be published — the site's screenshots, the film's stills — passes true and gets
     /// "Project A, B, C"; only the window the user opens shows the real ones.
@@ -91,9 +93,9 @@ struct TrophyView: View {
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(String(format: L("trophy.planPerMonth", "%@ · %@/mo"), sub.display,
-                                    amount(sub.monthly, sub.currency)))
-                            .font(Theme.sans(12, 500)).foregroundStyle(Theme.hex(Theme.textDark))
+                        SubscriptionPrice(title: String(format: L("trophy.planPerMonth", "%@ · %@/mo"), sub.display,
+                                                        amount(sub.monthly, sub.currency)),
+                                          prefs: prefs, onChange: onPriceChange)
                         Text(String(format: L("trophy.sameSpan", "%@ over the same span"),
                                     amount(sub.monthly * Double(max(t.planDays, 1)) / 30, sub.currency)))
                             .font(Theme.figures(12)).foregroundStyle(Theme.hex(Theme.textDark2))
@@ -102,8 +104,8 @@ struct TrophyView: View {
             } else {
                 // No invented price, and therefore no multiple. A ratio reads exactly as
                 // confidently whether or not anyone checked the number under it.
-                Text(L("trophy.needPrice", "Set your subscription price in settings to see the return"))
-                    .font(Theme.sans(12)).foregroundStyle(Theme.hex(Theme.textDark2))
+                SubscriptionPrice(title: L("trophy.needPrice", "Enter what you pay to see the return"),
+                                  prefs: prefs, onChange: onPriceChange)
             }
         }
         .padding(Theme.s4)

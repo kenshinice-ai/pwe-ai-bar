@@ -56,3 +56,13 @@ enum Readout {
         (L("readout.used", "used"), L("readout.remaining", "left"))
     }
 }
+
+/// How long ago something was read. The panel and Settings say it the same way.
+enum Ago {
+    static func text(_ d: Date, now: Date = Date()) -> String {
+        let s = Int(now.timeIntervalSince(d))
+        if s < 60 { return String(format: L("ago.sec", "%ds ago"), max(s, 1)) }
+        if s < 3600 { return String(format: L("ago.min", "%d min ago"), s / 60) }
+        return String(format: L("ago.hour", "%d h ago"), s / 3600)
+    }
+}

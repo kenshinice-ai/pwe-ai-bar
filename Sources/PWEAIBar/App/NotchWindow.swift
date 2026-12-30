@@ -4,9 +4,8 @@ import SwiftUI
 /// A banner that hangs either side of the camera housing.
 ///
 /// Only exists on hardware that has a housing to hang off. `NSScreen.safeAreaInsets.top` is the
-/// honest test — on a machine without a notch it is zero, the settings option greys out, and
-/// this window is never built. Better a visibly unavailable choice than one that silently
-/// does nothing.
+/// honest test — on a machine without a notch it is zero, Settings has no switch for it, and
+/// this window is never built.
 @MainActor
 final class NotchWindow {
     static let shared = NotchWindow()

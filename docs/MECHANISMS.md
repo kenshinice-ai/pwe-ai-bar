@@ -121,7 +121,7 @@ Claude Code 用 `security` 工具创建这条记录，所以记录的分区列�
 做法（`ClaudeRenewer`、`ClaudeProvider.renewIfDue`、`Store.watchLogin`）：
 
 1. 每 10 秒那一拍，如果修改时间没动，就看是否该请 Claude Code 续期。
-2. 四个条件同时成立才跑：登录是 `.expired`；上次读到的登录有 refresh token；设置「登录过期时 · 让 Claude Code 自己续期」已打开（`claudeAutoRenew`，默认关）；不在退避期内。
+2. 四个条件同时成立才跑：登录是 `.expired`；上次读到的登录有 refresh token；设置「工具 → 登录过期时自动续期」已打开（`claudeAutoRenew`，默认关）；不在退避期内。
 3. 命令固定为 `<claude> -p /usage --no-session-persistence --settings {"disableAllHooks":true} --output-format json`，工作目录固定为 `~/Library/Caches/PWE AI Bar`，去掉 `CLAUDE_CODE_*` 和 `ANTHROPIC_*` 环境变量。
 4. 跑完看登录的修改时间：动了才算成功；没动就退避，15 分钟起翻倍，最多 4 小时（`claudeRenewFailures`、`claudeRenewAfter`）。
 5. 面板的「打开 Claude Code」先在后台做同一件事（不看开关、不看退避）；失败才打开终端。终端里跑的是找到的那个 Claude Code，不再是光秃的 `claude`。
@@ -142,7 +142,6 @@ Claude Code 用 `security` 工具创建这条记录，所以记录的分区列�
 「打开 Claude Code」按钮的脚本仍停在 10-12 22:07，说明这期间没人点过；本机没有终端版 `claude`，所以写回登录的是 AI Bar 请来的 Claude Code。
 `claudeRenewFailures`、`claudeRenewAfter`、`claudeUnreadableCount` 都不存在，即一次续期都没失败过。Lee 10-16 确认菜单栏显示正常。
 
-未核实：设置页「登录过期时」那一行没有亲眼看过渲染，原因是 `--stress` 里「来源」那一节默认折叠。
 
 现在的形状（`ClaudeProvider.probe`）：
 
@@ -206,13 +205,13 @@ rate.high = (Δp + 1) / S
 看到的回本是 782×，真值 156×——**错了五倍，而且页面从不显示订阅价，所以没有任何地方看着不对**。
 
 `Pricing.planKey(tier:type:)` 只在能确定时返回档位；**只有 "max" 没有 tier 时返回 nil**。
-拿不到价格时 `Trophy.subscriptionMonthly` 为 nil，页面就**不显示回本倍数**，改为提示去设置里填。
+拿不到价格时 `Trophy.subscriptionMonthly` 为 nil，页面就**不显示回本倍数**，改为在战绩页上请读者填。
 一个建立在没人核实过的价格上的比值，读起来和正确的比值一样自信——这就是它比不显示更糟的原因。
 
 **A$150 和 US$100 都是 Max 5× 的价，彼此不是汇率换算。** Anthropic 按地区定价，
 所以 `Subscription` 存两个数：`monthly` 给读者看（他真付的币种），`monthlyUSD` 用来算倍数
 （等效成本本身就是 USD 目录价）。**等效成本不做币种换算**——那需要一个本应用没有可靠来源的汇率。
-设置里两个数都可以改；留空则取 `pricing.json` 的 `subscriptions` 表。
+战绩页上两个数都可以改（1.8.0 前在设置里）；留空则取 `pricing.json` 的 `subscriptions` 表。
 
 ### 五、摘要按「天 × 模型」分桶
 
@@ -289,7 +288,7 @@ SwiftPM 给**可执行**目标生成的 `Bundle.module` 按两条路径找资源
 - **`reduce` 必须用 `max`**。ScrollView 的内部也会以默认值 0 参与同一个键，而且可能**后到** ——
   用「取最新值」会把量到的 678 覆写成 0，回调只响一次且带着 0。
 - **`.fullSizeContentView` 的窗口把内容藏在标题栏底下**，窗口内容高度必须是页面高度**加上**
-  `contentRect.height − contentLayoutRect.height`（这里 32 pt），否则页面会静静地滚掉那一截。
+  `contentRect.height − contentLayoutRect.height`（没有工具栏时是 32 pt，设置窗口从 1.8.0 起带工具栏，更高），否则页面会静静地滚掉那一截。
 
 测它要把 run loop **分成小片泵**（`30 × run(until: +0.02)`）；一次长的 `run(until:)` 会在 SwiftUI
 把偏好传播完之前就返回，测试什么都看不到。
@@ -336,7 +335,7 @@ SwiftPM 给**可执行**目标生成的 `Bundle.module` 按两条路径找资源
 
 两个问题被当成一个开关问了很久：**查不查**，和**要不要在菜单栏占位**。八家一起挤，栏位先用完的
 永远不是读者的兴趣，而此前唯一的控制是一个对所有家一起生效的密度开关。现在
-`Prefs.showsInMenuBar(_:)` 管后者，设置页是一张两列的表。
+`Prefs.showsInMenuBar(_:)` 管后者。1.8.0 起两个问题在设置的两页上：查不查在「工具」，占不占位在「显示」。
 
 `menuBarProviders` **空集表示全部** —— 升级绝不能悄悄清空谁的菜单栏；集合只在读者第一次拿掉
 某一家时才被具象化（`setMenuBar`）。

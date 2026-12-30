@@ -1,9 +1,9 @@
 import AppKit
 import UserNotifications
 
-/// Delivers what the rule engine decided to say, to whichever surface the user picked.
+/// Delivers what the rule engine decided to say, to the surfaces that are switched on.
 ///
-/// Three placements, and they are not the same message at different volumes. The menu bar is
+/// Three surfaces, and they are not the same message at different volumes. The menu bar is
 /// ambient — it changes and waits to be noticed. The notch is unmissable, so it is reserved for
 /// things that are actually waiting on you. Notification Center is the one that survives you
 /// being in another Space, and the only one that can carry buttons.
@@ -73,13 +73,13 @@ final class Notifier: NSObject, ObservableObject, UNUserNotificationCenterDelega
         auxiliaryAttempts = auxiliaryAttempts.filter { Date().timeIntervalSince($0.value) < 86400 }
         if auxiliaryAttempts[a.id] == nil {
             auxiliaryAttempts[a.id] = Date()
-            if p.placement == .notch, Prefs.hasNotch, a.kind == .waiting {
+            if p.notchDrops, Prefs.hasNotch, a.kind == .waiting {
                 NotchWindow.shared.flash(title: a.title, body: a.body)
             }
         }
-        // Asked for the menu bar alone: it has changed already. Taken as delivered, and nobody is
-        // asked for a permission this choice does not need.
-        guard p.placement.notifies else { return true }
+        // Notifications are off: the menu bar has changed already. Taken as delivered, and nobody is
+        // asked for a permission nothing needs.
+        guard p.notifies else { return true }
         switch await ensureAuthorised() {
         case .granted: break
         // Nothing will ever accept this one. Keeping it queued for a day of one-minute retries

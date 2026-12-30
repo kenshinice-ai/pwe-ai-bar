@@ -147,9 +147,9 @@ final class PanelHeightTests: XCTestCase {
 final class SurfaceCeilingTests: XCTestCase {
     func testEverySurfaceIsCappedByItsScreenAndNothingElse() {
         XCTAssertEqual(Theme.ceiling(usableHeight: 1334, inset: 32), 1302, "the panel keeps its beak")
-        XCTAssertEqual(Theme.ceiling(usableHeight: 1334, inset: 88), 1246, "the window keeps its title bar")
+        XCTAssertEqual(Theme.ceiling(usableHeight: 1334, inset: 120), 1214, "the window keeps its title bar and toolbar")
         XCTAssertEqual(PanelView.ceiling(usableHeight: 1334), 1302)
-        XCTAssertEqual(SettingsView.ceiling(usableHeight: 1334), 1246)
+        XCTAssertEqual(SettingsView.ceiling(usableHeight: 1334), 1214)
     }
 
     func testABiggerScreenAlwaysBuysMoreRoom() {
@@ -165,87 +165,6 @@ final class SurfaceCeilingTests: XCTestCase {
     }
 }
 
-
-/// The settings groups collapse, and which ones start open is a decision, not an accident.
-final class SettingsGroupTests: XCTestCase {
-    @MainActor func testDisplayAndAlertsOpenByDefaultAndTheChoiceIsRemembered() throws {
-        let space = try TestSpace()
-        let prefs = Prefs(defaults: space.defaults)
-        XCTAssertTrue(prefs.isOpen("display"), "what an existing user came to change")
-        XCTAssertTrue(prefs.isOpen("alerts"))
-        XCTAssertFalse(prefs.isOpen("sources"), "set once, then left alone")
-        XCTAssertFalse(prefs.isOpen("general"))
-        prefs.setOpen("sources", true); prefs.setOpen("display", false)
-        let again = Prefs(defaults: space.defaults)
-        XCTAssertTrue(again.isOpen("sources"), "remembered per group, across launches")
-        XCTAssertFalse(again.isOpen("display"))
-    }
-
-    /// The point of collapsing: as the window opens it must fit a laptop screen with no scroller,
-    /// and fully expanded it must still be capped by the screen rather than by taste.
-    @MainActor func testTheDefaultStateFitsWithoutScrollingAndExpandedIsCappedByTheScreen() throws {
-        _ = NSApplication.shared
-        Loc.language = .en
-        let space = try TestSpace()
-        let prefs = Prefs(defaults: space.defaults)
-        func height(usable: CGFloat) -> CGFloat {
-            let v = SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) }, prefs: prefs,
-                                 tokenEditor: TokenEditor(hasToken: false), hookInstalled: false,
-                                 usableHeight: { usable })
-            return NSHostingView(rootView: v).fittingSize.height
-        }
-        let laptop: CGFloat = 900            // a 13" MacBook's usable height, roughly
-        let opening = height(usable: laptop)
-        XCTAssertLessThan(opening, SettingsView.ceiling(usableHeight: laptop),
-                          "as it opens, the page must fit a laptop screen with no scroller: \(opening) pt")
-        for g in ["display", "alerts", "sources", "general"] { prefs.setOpen(g, true) }
-        let everything = height(usable: 4000)
-        XCTAssertGreaterThan(everything, opening * 1.5, "expanding must actually reveal something")
-        XCTAssertEqual(height(usable: laptop), SettingsView.ceiling(usableHeight: laptop), accuracy: 0.5,
-                       "fully open on a small screen, the cap is the screen — and nothing else")
-    }
-}
-
-/// A settings window that opens as a bare title bar is a window that does not open. This puts the
-/// real view in a real window, pumps the run loop the way the panel test does, and measures what a
-/// person would see. `NSHostingView.fittingSize` before layout — the number 1.0.10 through 1.0.14
-/// sized this window from — is 0 here, which is the whole bug.
-final class SettingsWindowTests: XCTestCase {
-    private final class Reports: @unchecked Sendable { var heights: [CGFloat] = [] }
-    private func pump(_ n: Int) { for _ in 0..<n { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) } }
-
-    @MainActor func testTheSettingsWindowOpensAtAUsableHeightAndShrinksWhenGroupsCollapse() throws {
-        _ = NSApplication.shared
-        Loc.language = .en
-        let space = try TestSpace()
-        let prefs = Prefs(defaults: space.defaults)
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 560),
-                         styleMask: [.titled, .closable, .fullSizeContentView],
-                         backing: .buffered, defer: false)
-        let reports = Reports()
-        let view = SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) }, prefs: prefs,
-                                tokenEditor: TokenEditor(hasToken: false), hookInstalled: false,
-                                usableHeight: { 900 },
-                                onHeight: { [weak w] h in reports.heights.append(h); w?.setContentHeight(h, animate: false) })
-        w.contentView = NSHostingView(rootView: view)
-        w.orderBack(nil)
-        pump(30)
-        let overlap = w.titleBarOverlap
-        let shown = w.contentRect(forFrameRect: w.frame).height
-        print("  settings window: reported \(reports.heights.map { Int($0) }), title-bar overlap \(Int(overlap)), window \(Int(shown))")
-        XCTAssertFalse(reports.heights.isEmpty, "the page never stated a height — nothing is measuring it")
-        XCTAssertGreaterThan(shown - overlap, 400, "the room below the title bar is \(shown - overlap) pt")
-        XCTAssertEqual(shown - overlap, reports.heights.last ?? -1, accuracy: 1, "exactly what the page asked for")
-        XCTAssertLessThanOrEqual(reports.heights.last ?? .infinity, SettingsView.ceiling(usableHeight: 900), "never past the screen")
-
-        prefs.setOpen("display", false); prefs.setOpen("alerts", false)
-        pump(30)
-        let collapsed = w.contentRect(forFrameRect: w.frame).height
-        XCTAssertLessThan(collapsed, shown - 200, "collapsing both open groups must shrink the window: \(Int(shown)) → \(Int(collapsed))")
-        XCTAssertGreaterThan(collapsed - overlap, 150, "but four headers and a footer are still a window")
-        w.orderOut(nil)
-    }
-}
 
 /// Querying a provider and giving it a place in the menu bar are two questions. They used to be
 /// one switch — and in the menu bar even that switch was ignored for five of the eight.

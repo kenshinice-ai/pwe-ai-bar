@@ -17,6 +17,8 @@ struct PanelView: View {
     @Environment(\.colorScheme) private var colorScheme
     var onTrophy: () -> Void
     var onSettings: () -> Void
+    /// Settings, on the page where a login or a token is put right.
+    var onTools: () -> Void = {}
     var onOpen: (Provider) -> Void
     /// Defaulted so every existing call site and test keeps compiling without knowing this
     /// strip exists. Declared here rather than at the end because a struct's memberwise
@@ -383,7 +385,7 @@ struct PanelView: View {
 
     private func perform(_ action: CTAAction) {
         switch action {
-        case .settings:      onSettings()
+        case .settings:      onTools()
         case .openClaude:    onOpenClaude()
         case .installClaude: onOpen(.claude)
         case .signIn:        onSignIn()
@@ -1008,12 +1010,7 @@ struct PanelView: View {
         return String(format: L("compact.day", "%dd"), s / 86400)
     }
 
-    private func ago(_ d: Date) -> String {
-        let s = Int(Date().timeIntervalSince(d))
-        if s < 60 { return String(format: L("ago.sec", "%ds ago"), max(s, 1)) }
-        if s < 3600 { return String(format: L("ago.min", "%d min ago"), s / 60) }
-        return String(format: L("ago.hour", "%d h ago"), s / 3600)
-    }
+    private func ago(_ d: Date) -> String { Ago.text(d) }
 
     /// Grouped, like the trophy page. Six figures with no separator — "$987654" — is a string
     /// of digits, not a number you can read at a glance.

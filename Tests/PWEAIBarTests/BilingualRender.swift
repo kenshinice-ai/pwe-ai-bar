@@ -56,15 +56,14 @@ final class BilingualRenderTests: XCTestCase {
             prefs.updateChecks = true
             try shoot(AnyView(panel), width: Theme.panelWidth, dark: true,
                       to: out.appendingPathComponent("panel-\(lang.rawValue)-login.png"))
-            // Two states: as the window opens (Display and Alerts open, the rest collapsed), and
-            // everything open. The first is what a reader sees; the second is the height check.
-            for (state, open) in [("default", nil), ("expanded", true)] as [(String, Bool?)] {
-                if let open { for g in ["display", "alerts", "sources", "general"] { prefs.setOpen(g, open) } }
-                let settings = SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) }, prefs: prefs,
-                                            tokenEditor: TokenEditor(hasToken: false), hookInstalled: false,
+            for tab in SettingsTab.allCases {
+                let model = SettingsDemo.model("", tab: tab, notch: true, defaults: space.defaults)
+                let settings = SettingsView(model: model, store: store, prefs: prefs, updates: .shared,
                                             usableHeight: { 1334 })
-                try shoot(AnyView(settings), width: 380,
-                          to: out.appendingPathComponent("settings-\(lang.rawValue)-\(state).png"))
+                for dark in [true, false] {
+                    try shoot(AnyView(settings), width: SettingsView.width, dark: dark,
+                              to: out.appendingPathComponent("settings-\(lang.rawValue)-\(tab.rawValue)-\(dark ? "dark" : "light").png"))
+                }
             }
             // The trophy page with the shape real data actually has: five-figure turn counts and
             // a model the price table does not carry.
@@ -89,6 +88,10 @@ final class BilingualRenderTests: XCTestCase {
                 try shoot(AnyView(TrophyView(trophy: t, prefs: prefs)), width: 460, dark: dark,
                           to: out.appendingPathComponent("trophy-\(lang.rawValue)-\(dark ? "dark" : "light").png"))
             }
+            prefs.subscriptionCurrency = "AUD"
+            try shoot(AnyView(SubscriptionPriceEditor(prefs: prefs)), width: 280, dark: false,
+                      to: out.appendingPathComponent("price-\(lang.rawValue).png"))
+            prefs.subscriptionCurrency = "USD"
             store.stop()
         }
         Loc.language = .en

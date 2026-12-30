@@ -34,11 +34,11 @@
 |---|---|---|
 | 登录 | Claude Code 存在钥匙串里的那一条（服务名 `Claude Code-credentials`），里面有令牌和到期时间 | 凭据、credential；单写「记录」（「记录」还指写进 defaults 的记录和留下的书面记录） |
 | 登录项 | macOS 登录时自动启动本 app 的那个开关 | 单写「登录」 |
-| 令牌 | 调用额度端点用的 OAuth access token：来自登录，或读者在设置里填的「手动令牌」 | token |
+| 令牌 | 调用额度端点用的 OAuth access token：来自登录，或读者在设置里填的「备用令牌」（1.8.0 前叫「手动令牌」） | token |
 | token | 模型用量的计数单位（奖杯页的 token 数） | 令牌 |
 | 续期 | 用登录里的 refresh token 换一枚新令牌，再写回登录。1.5.0 起只有 Claude Code 做 | 刷新、refresh（旧代码 `ClaudeUsageClient.refresh`、`claudeRefreshAt` 里的 refresh 就是续期） |
 | 刷新 | 立刻再读一次额度：面板的「刷新」、菜单的「立即刷新」 | 续期 |
 | 额度窗口 | 一段会重置的额度周期，如五小时窗口、周窗口 | 单写「窗口」（它在本仓库还指 macOS 窗口，也被用来说一段时间缝） |
-| 陈旧 | 读数是上一次成功读到的，现在读不到新的（`isStale`；界面上显示「旧读数」） | stale 指钩子脚本过时（那叫「脚本待更新」） |
+| 陈旧 | 读数是上一次成功读到的，现在读不到新的（`isStale`；界面上显示「旧读数」） | stale 指钩子脚本过时（界面上写「钩子脚本是旧版本的」） |
 | 更新清单 | Sparkle 读的那份 XML（appcast），地址 `https://pwestudio.site/updates/aibar.xml`，由工具站生成并签名 | feed、appcast；单写「清单」 |
 | 限流 | 服务器返回 429，按 `Retry-After` 或退避等待后再问 | rate limit、速率限制（`rateLimitTier` 是档位，`quotaLimits` 是额度窗口的上限） |

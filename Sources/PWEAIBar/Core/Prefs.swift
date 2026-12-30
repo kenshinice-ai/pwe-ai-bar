@@ -6,7 +6,7 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
     case icon, compact, full
     var id: String { rawValue }
     var label: String {
-        [L("mode.icon", "Icon"), L("mode.compact", "Compact"), L("mode.full", "Full")][index]
+        [L("mode.icon", "Icon"), L("mode.compact", "Quota"), L("mode.full", "With countdown")][index]
     }
     private var index: Int { ["icon": 0, "compact": 1, "full": 2][rawValue]! }
 }
@@ -15,30 +15,10 @@ enum PanelMode: String, CaseIterable, Identifiable {
     case lean, standard, full
     var id: String { rawValue }
     var label: String {
-        [L("mode.lean", "Lean"), L("mode.standard", "Standard"), L("mode.full", "Full")][index]
+        [L("panelMode.lean", "Tightest"), L("panelMode.standard", "All quotas"),
+         L("panelMode.full", "With spending")][index]
     }
     private var index: Int { ["lean": 0, "standard": 1, "full": 2][rawValue]! }
-}
-
-enum AlertPlacement: String, CaseIterable, Identifiable {
-    case menubar, notch, center
-    var id: String { rawValue }
-    var label: String {
-        [L("place.menubar", "Menu bar"), L("place.notch", "Notch"),
-         L("place.center", "Notification Centre")][index]
-    }
-    private var index: Int { ["menubar": 0, "notch": 1, "center": 2][rawValue]! }
-
-    /// Whether alerts go to macOS at all. Until 1.7.2 they always did, whichever of these was picked.
-    var notifies: Bool { self != .menubar }
-
-    var explanation: String {
-        switch self {
-        case .menubar: return L("place.menubar.note", "The menu bar changes and nothing else happens: no banner, no sound.")
-        case .notch: return L("place.notch.note", "A session waiting on you drops down from the notch. Every alert is a macOS notification too.")
-        case .center: return L("place.center.note", "Every alert is a macOS notification.")
-        }
-    }
 }
 
 /// How often to ask. `automatic` is the app's own cadence — 20 s while you are working, 5 min
@@ -75,22 +55,13 @@ final class Prefs: ObservableObject {
     static let shared = Prefs()
     private let d: UserDefaults
 
-    /// Which settings groups are open. Display and Alerts by default — the two an existing user
-    /// opens this window to change — so the window opens at roughly half its full height and the
-    /// rest is a click away instead of a scroll away. Remembered per group, because a person who
-    /// opens Sources once is likely to want it open next time too.
-    private static let openByDefault: Set<String> = ["display", "alerts"]
-    func isOpen(_ group: String) -> Bool {
-        (d.object(forKey: "settings.open." + group) as? Bool) ?? Self.openByDefault.contains(group)
-    }
-    func setOpen(_ group: String, _ open: Bool) {
-        objectWillChange.send()
-        d.set(open, forKey: "settings.open." + group)
-    }
-
     @Published var menuBarMode: MenuBarMode { didSet { d.set(menuBarMode.rawValue, forKey: "menuBarMode") } }
     @Published var panelMode: PanelMode      { didSet { d.set(panelMode.rawValue, forKey: "panelMode") } }
-    @Published var placement: AlertPlacement { didSet { d.set(placement.rawValue, forKey: "placement") } }
+    /// Whether alerts go to macOS at all. Off, the menu bar changes colour and nothing else happens.
+    @Published var notifies: Bool { didSet { d.set(notifies, forKey: "notifies") } }
+    /// Whether a session waiting on you also drops down from the notch. Only a Mac that has one
+    /// shows the switch, and `Notifier` checks again before drawing anything.
+    @Published var notchDrops: Bool { didSet { d.set(notchDrops, forKey: "notchDrops") } }
     /// Which providers to query at all. One set rather than a switch per provider: eight named
     /// booleans is how a ninth provider ends up half-wired.
     @Published var tracked: Set<String> { didSet { d.set(Array(tracked), forKey: "tracked") } }
@@ -201,24 +172,24 @@ final class Prefs: ObservableObject {
         }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// False for a demonstration: its switch must not register anything with macOS.
+    private let ownsLoginItem: Bool
+
+    init(defaults: UserDefaults = .standard, ownsLoginItem: Bool = true) {
         d = defaults
+        self.ownsLoginItem = ownsLoginItem
         // Default to the dense bar. Giving everything up front and letting people dial back is
         // the recoverable mistake; starting quiet means most people never learn there is more.
         menuBarMode = MenuBarMode(rawValue: d.string(forKey: "menuBarMode") ?? "") ?? .full
         panelMode   = PanelMode(rawValue: d.string(forKey: "panelMode") ?? "") ?? .standard
         focusProvider = d.string(forKey: "focusProvider") ?? ""
-        var saved = AlertPlacement(rawValue: d.string(forKey: "placement") ?? "") ?? .center
-        // "Menu bar" used to notify like the rest, and it was the default. So somebody on it has been
-        // getting notifications and never asked to stop: they go on getting them, under the name that
-        // says so. Once, because from here on picking the menu bar means it.
-        if d.object(forKey: "placementMeansIt") == nil {
-            if saved == .menubar { saved = .center }
-            d.set(true, forKey: "placementMeansIt")
-            d.set(saved.rawValue, forKey: "placement")
-        }
-        // A setting carried over from a Mac that had a notch would silently deliver nothing here.
-        placement = (saved == .notch && !Prefs.hasNotch) ? .center : saved
+        // One choice of three until 1.8.0: menu bar, notch or Notification Centre. "Menu bar" only
+        // meant "do not notify me" from 1.7.3 on; before that it notified like the rest, and was the
+        // default, so somebody still on it from then never asked for silence.
+        let placed = d.string(forKey: "placement")
+        let askedForSilence = placed == "menubar" && d.object(forKey: "placementMeansIt") != nil
+        notifies = d.object(forKey: "notifies") as? Bool ?? !askedForSilence
+        notchDrops = d.object(forKey: "notchDrops") as? Bool ?? (placed == "notch")
         if let saved = d.array(forKey: "tracked") as? [String] {
             tracked = Set(saved)
         } else {
@@ -247,15 +218,14 @@ final class Prefs: ObservableObject {
         updateChecks = d.object(forKey: "updateChecks") as? Bool
     }
 
-    /// True only when a screen actually has a notch. An option that cannot work must be visibly
-    /// unavailable, not silently inert — this machine (M1 13") has no notch, and the settings
-    /// panel greys the choice out rather than letting you pick a mode that never fires.
+    /// True only when a screen actually has a notch. The switch that needs one is not shown without
+    /// it: an option that can never work on this Mac is not a choice.
     static var hasNotch: Bool {
         NSScreen.screens.contains { $0.safeAreaInsets.top > 0 }
     }
 
     private func applyLoginItem() {
-        guard #available(macOS 13.0, *) else { return }
+        guard ownsLoginItem, #available(macOS 13.0, *) else { return }
         do {
             if launchAtLogin { try SMAppService.mainApp.register() }
             else { try SMAppService.mainApp.unregister() }
@@ -270,7 +240,7 @@ final class Prefs: ObservableObject {
     /// saying "on" for an app that would never launch at login. Waiting for the user's approval
     /// counts as on: that is a state they can finish, not one to hide from them.
     func syncLoginItem() {
-        guard #available(macOS 13.0, *) else { return }
+        guard ownsLoginItem, #available(macOS 13.0, *) else { return }
         let status = SMAppService.mainApp.status
         let actual = status == .enabled || status == .requiresApproval
         guard actual != launchAtLogin else { return }

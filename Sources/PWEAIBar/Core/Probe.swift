@@ -61,6 +61,16 @@ enum Probe {
         }
     }
 
+    /// Every page of Settings, from this store's readings, with nothing on it able to act.
+    private static func settingsPages(store: Store, dark: Bool, to path: (String) -> String) {
+        for tab in SettingsTab.allCases {
+            let model = SettingsModel(actions: .init(removeHooks: { false }), tab: tab,
+                                      defaults: UserDefaults(suiteName: "pwe-ai-bar-render") ?? .standard)
+            shoot(AnyView(SettingsView(model: model, store: store, prefs: .shared, updates: .shared)),
+                  width: SettingsView.width, dark: dark, to: path(tab.rawValue))
+        }
+    }
+
     /// Renders any view at a fixed width, in a chosen appearance, to a PNG.
     private static func shoot(_ view: AnyView, width: CGFloat, dark: Bool, to path: String) {
         let host = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light))
@@ -129,8 +139,7 @@ enum Probe {
             let suffix = dark ? "dark" : "light"
             shoot(AnyView(TrophyView(trophy: store.snapshot.trophy, redactProjects: true)),
                   width: 460, dark: dark, to: dir + "/trophy-\(suffix).png")
-            shoot(AnyView(SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) })),
-                  width: 380, dark: dark, to: dir + "/settings-\(suffix).png")
+            settingsPages(store: store, dark: dark, to: { dir + "/settings-\($0)-\(suffix).png" })
         }
 
         for dark in [true, false] {
@@ -418,8 +427,7 @@ enum Probe {
                   width: 460, dark: dark, to: dir + "/stress-trophy-\(tag).png")
             // Settings is two clicks deep, which is exactly why it rots — and it is now the
             // one surface every provider has to fit on.
-            shoot(AnyView(SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) })),
-                  width: 380, dark: dark, to: dir + "/stress-settings-\(tag).png")
+            settingsPages(store: store, dark: dark, to: { dir + "/stress-settings-\($0)-\(tag).png" })
 
             // One snapshot has one protagonist, and the two hero states worth checking are
             // mutually exclusive: a spent window outranks everything, so the pace projection

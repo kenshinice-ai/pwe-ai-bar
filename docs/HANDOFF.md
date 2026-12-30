@@ -50,6 +50,7 @@ scratch path 默认指到 `$TMPDIR/pweaibar-spm`；手跑 `swift test` 时自己
 | 命令 | 用途 |
 |---|---|
 | `--credentials` | 走 app 的同一条路径只读查询额度（以「人按刷新」的身份，钥匙串问了会等人答），并打印登录最近写入与到期时间 —— 机制二的验证方法。`--credentials-read-only` 是它的别名 |
+| `--settings-demo [general\|display\|alerts\|tools]` | 打开真的设置窗口，读数是编的，不碰 Lee 的设置、钩子和钥匙串。可加 `--state expired\|signedout\|waiting\|token\|denied`、`--notch`、`--look dark\|light`、`-language en\|zh-Hans`。关窗即退出 |
 | `--endurance <dir>` | 续航仪 14 个敌意状态 × 明暗两套，渲染成 PNG |
 | `--panel <dir>` | 三种密度 × 明暗，真实数据 |
 | `--probe` | 全链路 |
@@ -94,7 +95,7 @@ Sources/PWEAIBar/
   Providers/   Claude{Provider,CredentialStore,UsageClient,UsageMapper} Credentials
                Codex{Provider,AppServer} Extra{Source,Providers} Hook(含 DirectoryWatch)
                Transcript LineScanner TreeWatcher(FSEvents,2026-09-23)
-  App/         PanelView EnduranceView SettingsView StatusIcon(含 PaintedState,机制九)
+  App/         PanelView EnduranceView Settings/(窗口、四页、模型、演示) SubscriptionPrice StatusIcon(含 PaintedState,机制九)
                UsageChart TrophyView ProviderMark{,View} NotchWindow
                WindowSizing(NSWindow.setContentHeight,机制八)
   Brand/       Theme WingGauge BrandMark        Resources/  字体、图标、pricing.json

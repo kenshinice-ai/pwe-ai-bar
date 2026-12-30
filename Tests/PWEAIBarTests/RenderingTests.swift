@@ -59,12 +59,14 @@ final class RenderingTests: XCTestCase {
         store.injectForTesting(snap)
         let editor = TokenEditor(hasToken: true)
         _ = await editor.submit("synthetic") { _ in .saved(.unauthorized) }
-        let settings = SettingsView(installHooks: { false }, saveToken: { _ in .failed(-1) }, prefs: prefs, tokenEditor: editor, hookInstalled: true)
+        let settings = SettingsView(model: SettingsModel(actions: .init(removeHooks: { false }, hookState: { .installed }),
+                                                         tokenEditor: editor, tab: .tools, defaults: space.defaults),
+                                    store: store, prefs: prefs, updates: .shared)
         let output = ProcessInfo.processInfo.environment["PWEBAR_TEST_ARTIFACTS"].map { URL(fileURLWithPath: $0) } ?? space.root
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         _ = NSApplication.shared
         for dark in [false, true] {
-            try render(AnyView(settings), width: 380, dark: dark,
+            try render(AnyView(settings), width: SettingsView.width, dark: dark,
                        output: output.appendingPathComponent("settings-\(dark ? "dark" : "light").png"))
             for mode in PanelMode.allCases {
                 prefs.panelMode = mode
